@@ -38,10 +38,14 @@ it('scopes stock reports to company or own site and maps department scope to sit
   });
   const whole = await stockQueries.balances(actor);
   expect(whole.sites).toHaveLength(2);
+  expect(whole.warehouses[0]).toMatchObject({ materialName: '베어링', baseUnit: 'EA' });
   expect(await stockQueries.ledger(actor)).toHaveLength(3);
   for (const accessScope of ['OWN_SITE', 'OWN_DEPARTMENT'] as const) {
     const user = { ...actor, accessScope };
     const report = await stockQueries.balances(user);
+    const choices = await stockQueries.options(user);
+    expect(choices.sites.map((site) => site.value)).toEqual(['S1']);
+    expect(choices.warehouses.every((warehouse) => warehouse.siteId === 'S1')).toBe(true);
     expect(report.warehouses).toHaveLength(1);
     expect(report.sites).toHaveLength(1);
     expect(report.sites[0]).toMatchObject({
@@ -260,7 +264,8 @@ it('permits cross-month receiving even for same-site transfers and excludes wait
     toWarehouseId: 'W2',
   });
   const inbound = await pending(out);
-  const march = await closing.periodAction(actor, '202603', 'close');
+  await closing.periodAction(actor, '202603', 'close');
+  const march = await closing.monthly(actor, '202603');
   expect(march.warehouses).toHaveLength(1);
   expect(march.warehouses[0]).toMatchObject({
     closingQuantity: '8',

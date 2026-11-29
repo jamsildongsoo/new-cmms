@@ -1,7 +1,7 @@
 import { averagePrice } from './stock-calculation';
 /** 현재고는 잔고에서, 기간 집계는 확정 전표에서 조회한다. 저장 원가는 재평가하지 않는다. */
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { UserContext } from '../../auth/types/user-context.type';
 import {
   businessDate,
@@ -13,6 +13,9 @@ import { StockBalance } from './entities/stock-balance.entity';
 import { InventoryDocument } from '../transactions/entities/inventory-document.entity';
 import { InventoryItem } from '../transactions/entities/inventory-item.entity';
 import { InventorySearchDto } from '../transactions/dto/inventory.dto';
+import { Material } from '../material/entities/material.entity';
+import { Site } from '../../organization/sites/entities/site.entity';
+import { Warehouse } from '../../organization/warehouses/entities/warehouse.entity';
 import { stockChange } from './stock-processing.service';
 
 type Entry = Pick<
@@ -42,6 +45,23 @@ export class StockQueryService {
       return user.siteId;
     throw new ForbiddenException('재고 조회 범위 또는 소속 사업장이 없습니다.');
   }
+  async options(user: UserContext) {
+    const siteId = this.scopeSite(user);
+    const [sites, warehouses] = await Promise.all([
+      this.db.getRepository(Site).find({
+        where: { companyId: user.companyId, deleteYn: 'N', ...(siteId ? { siteId } : {}) },
+        order: { siteId: 'ASC' },
+      }),
+      this.db.getRepository(Warehouse).find({
+        where: { companyId: user.companyId, deleteYn: 'N', ...(siteId ? { siteId } : {}) },
+        order: { siteId: 'ASC', warehouseId: 'ASC' },
+      }),
+    ]);
+    return {
+      sites: sites.map((site) => ({ value: site.siteId, label: site.name })),
+      warehouses: warehouses.map((warehouse) => ({ siteId: warehouse.siteId, value: warehouse.warehouseId, label: warehouse.name })),
+    };
+  }
   async balances(user: UserContext, filter: InventorySearchDto = {}) {
     const scope = this.scopeSite(user);
     const q = this.db
@@ -57,8 +77,17 @@ export class StockQueryService {
       .addOrderBy('b.warehouseId', 'ASC')
       .addOrderBy('b.materialId', 'ASC')
       .getMany();
+    const materialIds = [...new Set(balances.map((balance) => balance.materialId))];
+    const materials = materialIds.length
+      ? await this.db.getRepository(Material).find({
+          where: { companyId: user.companyId, materialId: In(materialIds) },
+        })
+      : [];
+    const materialById = new Map(materials.map((material) => [material.materialId, material]));
     const warehouses = balances.map((b) =>
       Object.assign({}, b, {
+        materialName: materialById.get(b.materialId)?.name ?? b.materialId,
+        baseUnit: materialById.get(b.materialId)?.baseUnit ?? '',
         averagePrice:
           qty(b.quantity) === 0n
             ? null

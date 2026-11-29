@@ -1089,6 +1089,8 @@ async function main() {
       await evaluate(`${fieldSelector('법정점검 주기 단위')}.tagName`),
       'SELECT',
     )
+    assert.equal(await evaluate("document.querySelector('button')?.textContent === '트리 선택' || document.body.textContent.includes('트리 선택')"), false)
+    assert.equal(await evaluate("document.querySelector('input[aria-label=\"상위 설비 번호\"]')?.getAttribute('list') !== null"), true)
     await setEquipmentField('설비번호', 'EQ-FORM')
     await setEquipmentField('설비명', '입력 검증 설비')
     await setEquipmentField('사업장', 'S1')

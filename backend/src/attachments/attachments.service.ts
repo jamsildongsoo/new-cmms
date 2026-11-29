@@ -3,6 +3,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -18,6 +19,7 @@ import { CreateAttachmentDto } from './dto/create-attachment.dto';
 import { AttachmentItem } from './entities/attachment-item.entity';
 import { Attachment } from './entities/attachment.entity';
 import { FILE_STORAGE, type FileStorage } from './storage/storage.types';
+import { AttachmentAccessService } from './attachment-access.service';
 
 export interface UploadedAttachmentFile {
   buffer: Buffer;
@@ -37,6 +39,7 @@ export interface AttachmentDownload {
  */
 @Injectable()
 export class AttachmentsService {
+  private readonly logger = new Logger(AttachmentsService.name);
   constructor(
     @InjectRepository(Attachment)
     private readonly attachmentRepository: Repository<Attachment>,
@@ -45,6 +48,7 @@ export class AttachmentsService {
     @Inject(FILE_STORAGE)
     private readonly fileStorage: FileStorage,
     private readonly configService: ConfigService,
+    private readonly access: AttachmentAccessService,
   ) {}
 
   async create(
@@ -67,6 +71,7 @@ export class AttachmentsService {
             deleteYn: 'N',
           });
     if (existing) {
+      await this.access.assert(userContext, existing, 'read');
       return this.toAttachmentResponse(existing);
     }
 
@@ -79,6 +84,7 @@ export class AttachmentsService {
       createdBy: userContext.userId,
     });
 
+    await this.access.assert(userContext, attachment, 'create');
     return this.toAttachmentResponse(
       await this.attachmentRepository.save(attachment),
     );
@@ -88,7 +94,11 @@ export class AttachmentsService {
     userContext: UserContext,
     attachmentId: string,
   ): Promise<AttachmentItemResponseDto[]> {
-    await this.findAttachmentOrThrow(userContext.companyId, attachmentId);
+    const attachment = await this.findAttachmentOrThrow(
+      userContext.companyId,
+      attachmentId,
+    );
+    await this.access.assert(userContext, attachment, 'read');
     const items = await this.attachmentItemRepository.find({
       where: {
         companyId: userContext.companyId,
@@ -111,64 +121,85 @@ export class AttachmentsService {
       userContext.companyId,
       attachmentId,
     );
+    await this.access.assert(userContext, attachment, 'update');
     this.validateFiles(files);
 
-    const existingItems = await this.attachmentItemRepository.find({
-      where: {
-        companyId: userContext.companyId,
-        attachmentId,
-      },
-      order: {
-        itemNo: 'DESC',
-      },
-    });
-    // 그룹 내 현재 최대 번호 이후로 이번 요청의 파일 번호를 배정한다.
-    const startItemNo = existingItems[0]?.itemNo ?? 0;
-    const savedItems: AttachmentItem[] = [];
+    const storedPaths: string[] = [];
+    try {
+      return await this.attachmentRepository.manager.transaction(
+        async (manager) => {
+          await manager.query(
+            'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+            [`attachment-items:${userContext.companyId}:${attachmentId}`],
+          );
+          const items = manager.getRepository(AttachmentItem);
+          const existing = await items.findOne({
+            where: { companyId: userContext.companyId, attachmentId },
+            order: { itemNo: 'DESC' },
+          });
+          const startItemNo = existing?.itemNo ?? 0;
+          const savedItems: AttachmentItem[] = [];
+          for (const [index, file] of files.entries()) {
+            const itemNo = startItemNo + index + 1;
+            const fileExtension =
+              extname(file.originalname).slice(0, 20) || null;
+            // 원본명은 DB에 보관하고 실제 파일은 회사/모듈/첨부 그룹/UUID 파일명으로 저장한다.
+            const storageName = `${randomUUID()}${fileExtension ?? ''}`;
+            const storagePath = [
+              userContext.companyId,
+              attachment.refModule,
+              attachment.attachmentId,
+              storageName,
+            ].join('/');
+            const checksum = createHash('sha256')
+              .update(file.buffer)
+              .digest('hex');
+            // 파일 저장 후 메타데이터를 기록한다. 트랜잭션 실패 시 저장된 파일을 보상 삭제한다.
+            const storedFile = await this.fileStorage.save(
+              {
+                buffer: file.buffer,
+                originalName: file.originalname,
+                mimeType: file.mimetype || null,
+                size: file.size,
+              },
+              storagePath,
+            );
+            storedPaths.push(storedFile.storagePath);
+            const item = items.create({
+              companyId: userContext.companyId,
+              attachmentId,
+              itemNo,
+              originalName: file.originalname,
+              storageName: storedFile.storageName,
+              fileExtension,
+              mimeType: file.mimetype || null,
+              size: String(file.size),
+              checksum,
+              storagePath: storedFile.storagePath,
+            });
 
-    for (const [index, file] of files.entries()) {
-      const itemNo = startItemNo + index + 1;
-      const fileExtension = extname(file.originalname).slice(0, 20) || null;
-      // 원본명은 DB에 보관하고 실제 파일은 회사/모듈/첨부 그룹/UUID 파일명으로 저장한다.
-      const storageName = `${randomUUID()}${fileExtension ?? ''}`;
-      const storagePath = [
-        userContext.companyId,
-        attachment.refModule,
-        attachment.attachmentId,
-        storageName,
-      ].join('/');
-      const checksum = createHash('sha256').update(file.buffer).digest('hex');
-      // 파일 저장 후 메타데이터를 기록한다. DB 실패 시 파일 보상 삭제는 수행하지 않는다.
-      const storedFile = await this.fileStorage.save(
-        {
-          buffer: file.buffer,
-          originalName: file.originalname,
-          mimeType: file.mimetype || null,
-          size: file.size,
+            savedItems.push(await items.save(item));
+          }
+          attachment.updatedBy = userContext.userId;
+          attachment.updatedAt = new Date();
+          await manager.getRepository(Attachment).save(attachment);
+          return savedItems.map((item) => this.toItemResponse(item));
         },
-        storagePath,
       );
-      const item = this.attachmentItemRepository.create({
-        companyId: userContext.companyId,
-        attachmentId,
-        itemNo,
-        originalName: file.originalname,
-        storageName: storedFile.storageName,
-        fileExtension,
-        mimeType: file.mimetype || null,
-        size: String(file.size),
-        checksum,
-        storagePath: storedFile.storagePath,
-      });
-
-      savedItems.push(await this.attachmentItemRepository.save(item));
+    } catch (error) {
+      for (const path of storedPaths) {
+        try {
+          await this.fileStorage.delete(path);
+        } catch (cleanupError) {
+          this.logger.error({
+            message: 'Failed to remove uncommitted attachment file',
+            path,
+            error: String(cleanupError),
+          });
+        }
+      }
+      throw error;
     }
-
-    attachment.updatedBy = userContext.userId;
-    attachment.updatedAt = new Date();
-    await this.attachmentRepository.save(attachment);
-
-    return savedItems.map((item) => this.toItemResponse(item));
   }
 
   async downloadItem(
@@ -176,7 +207,11 @@ export class AttachmentsService {
     attachmentId: string,
     itemNo: number,
   ): Promise<AttachmentDownload> {
-    await this.findAttachmentOrThrow(userContext.companyId, attachmentId);
+    const attachment = await this.findAttachmentOrThrow(
+      userContext.companyId,
+      attachmentId,
+    );
+    await this.access.assert(userContext, attachment, 'read');
     const item = await this.findItemOrThrow(
       userContext.companyId,
       attachmentId,
@@ -198,19 +233,32 @@ export class AttachmentsService {
       userContext.companyId,
       attachmentId,
     );
+    await this.access.assert(userContext, attachment, 'update');
     const item = await this.findItemOrThrow(
       userContext.companyId,
       attachmentId,
       itemNo,
     );
 
-    // 실제 파일과 상세 행을 즉시 삭제한다. 마지막 파일이어도 헤더와 문서의 연결은 유지한다.
-    await this.fileStorage.delete(item.storagePath);
-    await this.attachmentItemRepository.remove(item);
-
-    attachment.updatedBy = userContext.userId;
-    attachment.updatedAt = new Date();
-    await this.attachmentRepository.save(attachment);
+    // 메타데이터를 먼저 확정한다. 파일 삭제 실패는 고아 파일만 남기며 접근 가능한 DB 행을 남기지 않는다.
+    await this.attachmentRepository.manager.transaction(async (manager) => {
+      await manager.getRepository(AttachmentItem).remove(item);
+      attachment.updatedBy = userContext.userId;
+      attachment.updatedAt = new Date();
+      await manager.getRepository(Attachment).save(attachment);
+    });
+    try {
+      await this.fileStorage.delete(item.storagePath);
+    } catch (error) {
+      this.logger.error({
+        message: 'Attachment file cleanup failed',
+        companyId: userContext.companyId,
+        attachmentId,
+        itemNo,
+        path: item.storagePath,
+        error: String(error),
+      });
+    }
 
     return this.toItemResponse(item);
   }

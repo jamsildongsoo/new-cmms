@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { postgresTestDatabase } from '../../test/support/pglite';
 import type { UserContext } from '../auth/types/user-context.type';
 import { AttachmentsService } from './attachments.service';
+import { AttachmentAccessService } from './attachment-access.service';
 import { Attachment } from './entities/attachment.entity';
 import { AttachmentItem } from './entities/attachment-item.entity';
 import { FileStorage, StoredFile } from './storage/storage.types';
@@ -34,6 +35,9 @@ beforeAll(async () => {
         allowedMimeTypes: ['text/plain'],
       },
     }),
+    {
+      assert: jest.fn().mockResolvedValue(undefined),
+    } as unknown as AttachmentAccessService,
   );
 });
 afterAll(async () => {
@@ -54,7 +58,7 @@ it('rejects unregistered module names before creating a group or writing a path'
 });
 it('checks the authenticated company before list/upload/download/delete and never calls storage for foreign files', async () => {
   const group = await service.create(actor('B'), {
-    refModule: "BORD",
+    refModule: 'BORD',
     refId: null,
   });
   await expect(service.findItems(actor(), group.attachmentId)).rejects.toThrow(
@@ -82,7 +86,7 @@ it('checks the authenticated company before list/upload/download/delete and neve
 });
 it('stores files below the company/module/group path and keeps an empty group after the final file is removed', async () => {
   const group = await service.create(actor(), {
-    refModule: "BORD",
+    refModule: 'BORD',
     refId: null,
   });
   const items = await service.uploadItems(actor(), group.attachmentId, [
@@ -101,4 +105,46 @@ it('stores files below the company/module/group path and keeps an empty group af
   expect(await service.findItems(actor(), group.attachmentId)).toEqual([]);
   expect(await db.getRepository(Attachment).count()).toBe(1);
   expect(storage.delete).toHaveBeenCalledTimes(1);
+});
+
+it('rolls back metadata and removes already stored files when a batch upload fails', async () => {
+  const group = await service.create(actor(), {
+    refModule: 'BORD',
+    refId: null,
+  });
+  storage.save
+    .mockImplementationOnce(async (_file, path) => ({
+      storageName: 'first.txt',
+      storagePath: path,
+    }))
+    .mockRejectedValueOnce(new Error('storage failed'));
+  const file = {
+    buffer: Buffer.from('x'),
+    originalname: 'x.txt',
+    mimetype: 'text/plain',
+    size: 1,
+  };
+  await expect(
+    service.uploadItems(actor(), group.attachmentId, [file, file]),
+  ).rejects.toThrow('storage failed');
+  expect(await db.getRepository(AttachmentItem).count()).toBe(0);
+  expect(storage.delete).toHaveBeenCalledTimes(1);
+});
+
+it('removes metadata before storage cleanup so a failed file delete cannot leave a readable row', async () => {
+  const group = await service.create(actor(), {
+    refModule: 'BORD',
+    refId: null,
+  });
+  const [item] = await service.uploadItems(actor(), group.attachmentId, [
+    {
+      buffer: Buffer.from('x'),
+      originalname: 'x.txt',
+      mimetype: 'text/plain',
+      size: 1,
+    },
+  ]);
+  storage.delete.mockRejectedValueOnce(new Error('storage unavailable'));
+  await service.removeItem(actor(), group.attachmentId, item.itemNo);
+  expect(await db.getRepository(AttachmentItem).count()).toBe(0);
 });

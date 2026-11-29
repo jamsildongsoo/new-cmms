@@ -10,13 +10,11 @@ import { InventoryItems } from './InventoryItems'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/modules/auth'
-import { AttachmentManager } from '@/modules/attachments'
 import { DocumentIdField } from '@/shared/ui/DocumentIdField'
 import { DocumentAudit } from '@/shared/ui/DocumentAudit'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
-import { Textarea } from '@/shared/ui/Textarea'
 import { Field } from '@/shared/ui/Field'
 import { toMessage } from '@/shared/api/errors'
 import { useUnsavedChanges } from '@/shared/hooks/useUnsavedChanges'
@@ -47,6 +45,7 @@ const emptyOptions: InventoryOptions = {
   warehouses: [],
   orders: [],
   periods: [],
+  balances: [],
 }
 const base = '/inventory-document'
 export function InventoryForm({ mode = 'IN' }: { mode?: InventoryMenu }) {
@@ -85,13 +84,11 @@ function InventoryEditor({
     note: '',
   })
   const [items, setItems] = useState<InventoryItem[]>([]),
-    [attachmentId, setAttachmentId] = useState<string | null>(null),
-    [busy, setBusy] = useState(false),
     [saving, setSaving] = useState(false),
     [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [baseline, setBaseline] = useState('')
-  const state = JSON.stringify({ form, items, attachmentId }),
+  const state = JSON.stringify({ form, items }),
     initialState = useRef(state),
     confirmLeave = useUnsavedChanges(
       ready && !record && state !== baseline,
@@ -132,7 +129,6 @@ function InventoryEditor({
             note: r.note ?? '',
           })
           setItems(r.items)
-          setAttachmentId(r.attachmentId)
         }
         setBaseline(initialState.current)
         setReady(true)
@@ -145,7 +141,7 @@ function InventoryEditor({
     }
   }, [id, hasPermission])
   const readonly = !!id || !!record,
-    disabled = readonly || !ready || busy || saving,
+    disabled = readonly || !ready || saving,
     purchaseIn = form.type === 'IN' && form.kind === 'PURCHASE',
     movingOut = form.type === 'OUT' && form.kind === 'TRANSFER'
   const period = options.periods.find(
@@ -204,6 +200,9 @@ function InventoryEditor({
     try {
       const saved = await inventoryApi.create({
         ...form,
+        documentNo: '',
+        title: purchaseIn ? source?.title ?? '구매입고' : `${menu.label} ${dateValue(form.postingDate)}`,
+        note: null,
         type: form.type,
         kind: form.kind,
         postingDate: dateValue(form.postingDate),
@@ -211,7 +210,7 @@ function InventoryEditor({
         toWarehouseId: movingOut ? form.toWarehouseId || null : null,
         refId: purchaseIn ? form.refId : null,
         refModule: purchaseIn ? 'PURORD' : null,
-        attachmentId,
+        attachmentId: null,
         items: items.map((i) => ({
           itemId: i.itemId,
           materialId: i.materialId,
@@ -219,7 +218,7 @@ function InventoryEditor({
           unitPrice: i.unitPrice,
           ...(form.type === 'ADJUST' ? { amount: i.amount } : {}),
           refItemId: i.refItemId,
-          note: i.note,
+          note: null,
         })),
       })
       setRecord(saved)
@@ -270,7 +269,9 @@ function InventoryEditor({
       setSaving(false)
     }
   }
-  const wh = options.warehouses.filter((w) => w.siteId === form.siteId)
+  const wh = options.warehouses.filter((warehouse) =>
+    (user?.accessScope === 'COMPANY_ALL' || warehouse.siteId === user?.siteId) &&
+    (!purchaseIn || warehouse.siteId === form.siteId))
 
   if (!hasPermission(`INVDOC:${id ? 'read' : 'create'}`))
     return <p role="alert">처리 권한이 없습니다.</p>
@@ -295,7 +296,7 @@ function InventoryEditor({
           <Button
             type="button"
             variant="secondary"
-            disabled={saving || busy}
+            disabled={saving}
             onClick={() => {
               if (confirmLeave()) navigate(listPath)
             }}
@@ -343,23 +344,15 @@ function InventoryEditor({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-6 min-w-0"><DocumentIdField gridLayout value={record?.inventoryDocumentId}
-          documentNo={form.documentNo} onDocumentNoChange={(v) => set('documentNo', v)}
-          disabled={disabled} readOnly={readonly} /></div>
-        <Field label="전표명" required className="col-span-6 min-w-0">
-          <Input required maxLength={200} disabled={disabled} value={form.title}
-            onChange={(e) => set('title', e.target.value)} />
-        </Field>
-      </div>
+      <DocumentIdField value={record?.inventoryDocumentId} />
       {error && (
         <p role="alert" className="text-xs text-red-700">
           {error}
         </p>
       )}
       {!ready && <p>불러오는 중…</p>}
-      <div className="grid grid-cols-12 gap-3">
-        <Field label="수불 유형" required className="order-1 col-span-3 min-w-0">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
+        <Field label="수불 유형" required className="order-1 min-w-0 xl:col-span-2">
           <Select
             required
             disabled={disabled}
@@ -407,7 +400,7 @@ function InventoryEditor({
               ))}
           </Select>
         </Field>
-        <Field label="전기일" required className="order-4 col-span-3 min-w-0">
+        <Field label="전기일" required className="order-4 min-w-0 xl:col-span-2">
           <Input
             type="date"
             required
@@ -424,30 +417,12 @@ function InventoryEditor({
         </Field>
         <Field
           label={form.type === 'OUT' ? '출발 사업장' : '입고/처리 사업장'}
-          className="order-2 col-span-3 min-w-0"
+          className="order-3 min-w-0 xl:col-span-2"
         >
-          <Select
-            disabled={
-              disabled || user?.accessScope !== 'COMPANY_ALL' || purchaseIn
-            }
-            value={form.siteId}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                siteId: e.target.value,
-                warehouseId: '',
-              }))
-            }
-          >
-            <option value="">선택</option>
-            {options.sites.map((site) => (
-              <option key={site.value} value={site.value}>
-                {codeName(site.value, site.label)}
-              </option>
-            ))}
-          </Select>
+          <Input readOnly value={codeName(form.siteId,
+            options.sites.find((site) => site.value === form.siteId)?.label)} />
         </Field>
-        <Field label="담당부서" className="order-3 col-span-3 min-w-0">
+        <Field label="담당부서" className="order-5 min-w-0 xl:col-span-3">
           <Input readOnly value={codeName(form.deptId,
             options.departments.find((d) => d.value === form.deptId)?.label)} />
         </Field>
@@ -460,25 +435,28 @@ function InventoryEditor({
                 : '조정 창고'
           }
           required
-          className="order-5 col-span-6 min-w-0"
+          className="order-2 min-w-0 xl:col-span-3"
         >
           <Select
             required
             disabled={disabled}
-            value={form.warehouseId}
-            onChange={(e) => set('warehouseId', e.target.value)}
+            value={form.warehouseId ? JSON.stringify([form.siteId, form.warehouseId]) : ''}
+            onChange={(e) => {
+              const [siteId, warehouseId] = e.target.value
+                ? JSON.parse(e.target.value) as [string, string] : ['', '']
+              setForm((current) => ({ ...current, siteId, warehouseId }))
+            }}
           >
             <option value="">선택</option>
             {wh.map((w) => (
-              <option key={w.warehouseId} value={w.warehouseId}>
-                {codeName(w.warehouseId, w.name)}
+              <option key={`${w.siteId}:${w.warehouseId}`} value={JSON.stringify([w.siteId, w.warehouseId])}>
+                {w.siteId} / {codeName(w.warehouseId, w.name)}
               </option>
             ))}
           </Select>
         </Field>
         {purchaseIn && (
-          <><div className="order-6 col-span-6" aria-hidden="true" />
-          <Field label="구매발주번호" required className="order-7 col-span-3 min-w-0">
+          <><Field label="구매발주번호" required className="order-6 min-w-0 xl:col-span-3">
             <Select
               required
               disabled={disabled}
@@ -496,12 +474,12 @@ function InventoryEditor({
               ))}
             </Select>
           </Field>
-          <Field label="구매발주명" className="order-8 col-span-9 min-w-0">
+          <Field label="구매발주명" className="order-7 min-w-0 xl:col-span-9">
             <Input readOnly value={options.orders.find((o) => o.orderId === form.refId)?.title ?? source?.title ?? ''} />
           </Field></>
         )}
         {record?.refId && (
-          <Field label="원본 문서" className="order-9 col-span-12 min-w-0">
+          <Field label="원본 문서" className="order-8 min-w-0 xl:col-span-12">
             <Link
               className="text-blue-700 underline"
               to={`${purchaseIn ? '/purchase-order' : base}/${encodeURIComponent(record.refId)}`}
@@ -510,10 +488,10 @@ function InventoryEditor({
             </Link>
           </Field>
         )}
-        {source && <p className="order-10 col-span-12 text-xs">입고 사업장: {source.siteId}</p>}
+        {source && <p className="order-9 text-xs xl:col-span-12">입고 사업장: {source.siteId}</p>}
         {movingOut && (
           <>
-            <Field label="수령 창고" required className="order-7 col-span-3 min-w-0">
+            <Field label="수령 창고" required className="order-6 min-w-0 xl:col-span-3">
               <Select
                 required
                 disabled={disabled}
@@ -550,27 +528,19 @@ function InventoryEditor({
                   ))}
               </Select>
             </Field>
-            <Field label="수령 사업장" className="order-6 col-span-3 min-w-0">
+            <Field label="수령 사업장" className="order-7 min-w-0 xl:col-span-3">
               <Input readOnly value={codeName(form.toSiteId,
                 options.sites.find((s) => s.value === form.toSiteId)?.label)} />
             </Field>
           </>
         )}
-        {!purchaseIn && !movingOut && <div className="order-6 col-span-6" aria-hidden="true" />}
       </div>
       <Field label="사유" required={form.type === 'ADJUST'}>
-        <Textarea
+        <Input
           required={form.type === 'ADJUST'}
           disabled={disabled}
           value={form.reason}
           onChange={(e) => set('reason', e.target.value)}
-        />
-      </Field>
-      <Field label="비고">
-        <Textarea
-          disabled={disabled}
-          value={form.note}
-          onChange={(e) => set('note', e.target.value)}
         />
       </Field>
       <InventoryItems
@@ -582,6 +552,8 @@ function InventoryEditor({
         linked={purchaseIn}
         type={form.type}
         kind={form.kind}
+        siteId={form.siteId}
+        warehouseId={form.warehouseId}
       />
       {record?.status === 'X' && (
         <section className="text-xs space-y-1">
@@ -592,15 +564,6 @@ function InventoryEditor({
           <p>{record.cancelReason}</p>
         </section>
       )}
-      <AttachmentManager
-        attachmentId={attachmentId}
-        refModule="INVDOC"
-        refId={id ?? null}
-        disabled={disabled}
-        onBusyChange={setBusy}
-        onError={setError}
-        onAttachmentIdChange={setAttachmentId}
-      />
       {record?.confirmedAt && (
         <p className="text-xs">
           확정: {record.confirmedBy} · {formatDateTime(record.confirmedAt)}

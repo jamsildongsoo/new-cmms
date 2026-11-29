@@ -26,6 +26,7 @@ import { InventoryDocument } from './entities/inventory-document.entity';
 import { InventoryItem } from './entities/inventory-item.entity';
 import { InventoryControl } from './entities/inventory-control.entity';
 import { InventoryPeriodLock } from '../monthly-closing/entities/inventory-period-lock.entity';
+import { StockBalance } from '../stock/entities/stock-balance.entity';
 
 import { StockProcessingService } from '../stock/stock-processing.service';
 import { inventoryVariant } from '../inventory.constant';
@@ -186,7 +187,7 @@ export class InventoryService {
   }
   async options(user: UserContext) {
     this.scoped(user);
-    const [materials, sites, warehouses, periods, departments] = await Promise.all([
+    const [materials, sites, warehouses, periods, departments, balances] = await Promise.all([
       this.db.getRepository(Material).find({
         where: { companyId: user.companyId, deleteYn: 'N' },
         order: { materialId: 'ASC' },
@@ -205,6 +206,12 @@ export class InventoryService {
       }),
       this.db.getRepository(Department).find({
         where: { companyId: user.companyId, deleteYn: 'N' },
+      }),
+      this.db.getRepository(StockBalance).find({
+        where: {
+          companyId: user.companyId,
+          ...(user.accessScope === 'COMPANY_ALL' ? {} : { siteId: user.siteId! }),
+        },
       }),
     ]);
     // 입고 후보는 발주 소속이 아닌 목적지 기준이다. 구매 화면 자체의 scope는 변경하지 않는다.
@@ -249,6 +256,9 @@ export class InventoryService {
       })),
       orders: orders.filter((order) => !receivedIds.has(order.orderId)),
       periods,
+      balances: balances.map(({ siteId, warehouseId, materialId, quantity, amount }) => ({
+        siteId, warehouseId, materialId, quantity, amount,
+      })),
     };
   }
   private assertSite(user: UserContext, siteId: string) {

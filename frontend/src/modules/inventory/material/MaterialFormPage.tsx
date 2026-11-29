@@ -179,7 +179,7 @@ function MaterialEditor({ mode, id }: { mode: FormMode; id?: string }) {
               </option>
             ))}
           </Select>
-        ) : key === 'note' || key === 'spec' ? (
+        ) : key === 'note' ? (
           <Textarea
             value={form[key]}
             disabled={disabled}
@@ -260,19 +260,25 @@ function MaterialEditor({ mode, id }: { mode: FormMode; id?: string }) {
         onSubmit={(e) => void save(e)}
         className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 md:p-5"
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
+          <div className="min-w-0 xl:col-span-3">
             {materialFields.filter(([key]) => key === 'materialId').map(renderField)}
           </div>
-          <div className="min-w-0 lg:col-span-9">
+          <div className="min-w-0 xl:col-span-6">
             {materialFields.filter(([key]) => key === 'name').map(renderField)}
           </div>
+          <div className="min-w-0 xl:col-span-3">
+            {materialFields.filter(([key]) => key === 'typeCode').map(renderField)}
+          </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {materialFields
-            .filter(([key]) => key !== 'materialId' && key !== 'name')
-            .map(renderField)}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
+          {(['maker', 'model', 'spec', 'baseUnit'] as const).map((key) => (
+            <div key={key} className="min-w-0 xl:col-span-3">
+              {materialFields.filter(([field]) => field === key).map(renderField)}
+            </div>
+          ))}
         </div>
+        {materialFields.filter(([key]) => key === 'note').map(renderField)}
       </form>
       <div className="rounded-lg border border-slate-200 bg-white p-4 md:p-5">
         <AttachmentManager

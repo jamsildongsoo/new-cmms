@@ -6,7 +6,7 @@ export const inventoryMenus = {
   OUT: { path: '/inventory-out', label: '출고', type: 'OUT', kind: 'GENERAL' },
   TRANSFER: {
     path: '/inventory-transfer',
-    label: '타창고출고',
+    label: '창고 간 이동',
     type: 'OUT',
     kind: 'TRANSFER',
   },

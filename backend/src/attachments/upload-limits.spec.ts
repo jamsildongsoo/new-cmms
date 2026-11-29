@@ -6,6 +6,7 @@ import request from 'supertest';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AttachmentsModule } from './attachments.module';
 import { AttachmentsService } from './attachments.service';
+import { AttachmentAccessService } from './attachment-access.service';
 import { Attachment } from './entities/attachment.entity';
 import { AttachmentItem } from './entities/attachment-item.entity';
 
@@ -38,6 +39,8 @@ describe('configured upload reception limits without Docker or Nginx', () => {
       .useValue({})
       .overrideProvider(AttachmentsService)
       .useValue({ uploadItems, downloadItem })
+      .overrideProvider(AttachmentAccessService)
+      .useValue({ assert: jest.fn() })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();

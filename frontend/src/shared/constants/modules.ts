@@ -22,7 +22,6 @@ export const MODULE_PATHS: Record<string, string> = {
   PURORD: '/purchase-order',
   INVDOC: '/inventory-document',
   STOCK: '/stock-status',
-  LEDGER: '/stock-ledger',
   MCLOSE: '/monthly-closing',
   APPROV: '/approvals',
 }

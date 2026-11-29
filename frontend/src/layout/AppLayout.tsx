@@ -8,7 +8,8 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const { hasPermission } = useAuth()
   // 권한 원본: backend/src/common/constants/permissions.ts (MODULE_ACTIONS).
-  const permission = pathname.startsWith('/inventory-document')
+  const permission = pathname.startsWith('/inventory-document') ||
+    ['/inventory-out', '/inventory-transfer'].some((path) => pathname === path || pathname.startsWith(path + '/'))
     ? 'INVDOC:read'
     : menuGroups
         .flatMap((group) => group.items)

@@ -26,7 +26,7 @@ export class MonthlyClosingService {
     action: 'open' | 'unlock' | 'close',
   ) {
     monthValue(month);
-    await this.db.transaction(async (manager) => {
+    return this.db.transaction(async (manager) => {
       await this.stock.companyLock(manager, user.companyId);
       const repo = manager.getRepository(InventoryPeriodLock),
         key = { companyId: user.companyId, yearMonth: month };
@@ -50,6 +50,16 @@ export class MonthlyClosingService {
       } else {
         if (action === 'unlock' && !row)
           throw new ConflictException('Open된 월이 아닙니다.');
+        if (action === 'unlock') {
+          const laterClosed = await repo
+            .createQueryBuilder('p')
+            .where('p.companyId=:companyId', { companyId: user.companyId })
+            .andWhere('p."yearMonth" > :month', { month })
+            .andWhere('p.locked = true')
+            .getExists();
+          if (laterClosed)
+            throw new ConflictException('가장 최근 마감월부터 해제하십시오.');
+        }
         if (action === 'open' && row?.locked)
           throw new ConflictException('마감 월은 Lock 해제를 사용하십시오.');
         row ??= repo.create({ ...key, createdBy: user.userId });
@@ -57,9 +67,8 @@ export class MonthlyClosingService {
       }
       row.updatedBy = user.userId;
       row.updatedAt = new Date();
-      await repo.save(row);
+      return repo.save(row);
     });
-    return this.monthly(user, month);
   }
   async monthly(user: UserContext, month: string) {
     monthValue(month);

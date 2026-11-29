@@ -1,3 +1,4 @@
+import { applyDocumentScope } from '../../common/utils/document-scope.util';
 import { businessDate } from '../../common/utils/date.util';
 import { SearchPreventiveMaintenanceDto } from './dto/search-preventive-maintenance.dto';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -51,26 +52,7 @@ export class PreventiveMaintenanceService {
     query
       .where('pm.companyId = :companyId', { companyId: user.companyId })
       .andWhere('pm.deleteYn = :deleteYn', { deleteYn: 'N' });
-    if (user.accessScope === 'COMPANY_ALL') return query;
-    if (user.accessScope === 'OWN_SITE' && user.siteId)
-      return query.andWhere('pm.siteId = :scopeSiteId', {
-        scopeSiteId: user.siteId,
-      });
-    if (user.accessScope === 'OWN_DEPARTMENT' && user.deptId)
-      return query.andWhere(
-        `pm.deptId IN (
-        WITH RECURSIVE scope_departments AS (
-          SELECT "deptId" FROM "department" WHERE "companyId" = :companyId AND "deptId" = :scopeDeptId AND "deleteYn" = 'N'
-          UNION
-          SELECT d."deptId" FROM "department" d JOIN scope_departments p ON d."parentDeptId" = p."deptId"
-          WHERE d."companyId" = :companyId AND d."deleteYn" = 'N'
-        ) SELECT "deptId" FROM scope_departments
-      )`,
-        { scopeDeptId: user.deptId },
-      );
-    throw new ForbiddenException(
-      'Document access scope or affiliation is missing',
-    );
+    return applyDocumentScope(query, 'pm', user);
   }
 
   async getOptions(userContext: UserContext) {

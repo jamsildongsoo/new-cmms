@@ -110,26 +110,8 @@ export const menuGroups: MenuGroup[] = [
         icon: Package,
       },
       {
-        label: '창고 관리',
-        path: '/warehouses',
-        permission: 'WHSE:read',
-        icon: Warehouse,
-      },
-      {
-        label: '입고',
+        label: '재고 거래',
         path: '/inventory-in',
-        permission: 'INVDOC:read',
-        icon: Warehouse,
-      },
-      {
-        label: '출고',
-        path: '/inventory-out',
-        permission: 'INVDOC:read',
-        icon: Warehouse,
-      },
-      {
-        label: '타창고출고',
-        path: '/inventory-transfer',
         permission: 'INVDOC:read',
         icon: Warehouse,
       },
@@ -143,12 +125,6 @@ export const menuGroups: MenuGroup[] = [
         label: '재고 현황',
         path: '/stock-status',
         permission: 'STOCK:read',
-        icon: Warehouse,
-      },
-      {
-        label: '수불장',
-        path: '/stock-ledger',
-        permission: 'LEDGER:read',
         icon: Warehouse,
       },
       {
@@ -179,6 +155,12 @@ export const menuGroups: MenuGroup[] = [
         path: '/departments',
         permission: 'DEPT:read',
         icon: UsersRound,
+      },
+      {
+        label: '창고 관리',
+        path: '/warehouses',
+        permission: 'WHSE:read',
+        icon: Warehouse,
       },
     ],
   },

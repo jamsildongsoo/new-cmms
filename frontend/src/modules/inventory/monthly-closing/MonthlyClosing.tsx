@@ -1,206 +1,120 @@
-import { todayDateInput, dateValue, monthInput } from '@/shared/lib/format'
-import { formatStockValue } from '../common/report-format'
-import { useMetadata } from '@/shared/metadata/metadata'
-
-// 모듈·권한 원본: backend/src/common/constants/modules.ts (MODULES), backend/src/common/constants/permissions.ts (MODULE_ACTIONS).
-import { DocumentAudit } from '@/shared/ui/DocumentAudit'
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/modules/auth'
 import { toMessage } from '@/shared/api/errors'
-import { printDocument } from '@/shared/lib/print'
+import { formatDateTime, monthInput, todayDateInput } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
-import { ReportTable, type ReportColumn } from '../common/ReportTable'
+import { monthlyClosingApi, type Period } from './monthly-closing.api'
 
-import {
-  monthlyClosingApi,
-  type Period,
-  type MonthlyReport,
-} from './monthly-closing.api'
-const monthlyWarehouseColumns: ReportColumn[] = [
-  ['siteId', '사업장'],
-  ['warehouseId', '창고'],
-  ['materialId', '자재'],
-  ['openingQuantity', '기초 수량'],
-  ['openingAmount', '기초 금액'],
-  ['receiptQuantity', '입고 수량'],
-  ['receiptAmount', '입고 금액'],
-  ['issueQuantity', '출고 증감'],
-  ['issueAmount', '출고 금액 증감'],
-  ['adjustQuantity', '조정 수량'],
-  ['adjustAmount', '조정 금액'],
-  ['closingQuantity', '기말 수량'],
-  ['closingAmount', '기말 금액'],
-]
+function followingMonth(month: string) {
+  const next = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(4, 6)), 1))
+  return `${next.getUTCFullYear()}${String(next.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+function suggestedMonth(periods: Period[]) {
+  const latestClosed = periods.find((period) => period.locked)
+  if (latestClosed) return followingMonth(latestClosed.yearMonth)
+  return periods.at(-1)?.yearMonth ?? todayDateInput().replaceAll('-', '').slice(0, 6)
+}
+
 export function MonthlyClosing() {
-  const { numericPrecision } = useMetadata()
-  const { hasPermission } = useAuth(),
-    [month, setMonth] = useState(todayDateInput().slice(0, 7)),
-    [selected, setSelected] = useState(
-      dateValue(todayDateInput()).slice(0, 6),
-    ),
-    [report, setReport] = useState<MonthlyReport | null>(null),
-    [periods, setPeriods] = useState<Period[]>([]),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('')
+  const { hasPermission } = useAuth()
+  const [periods, setPeriods] = useState<Period[]>([])
+  const [selected, setSelected] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
   useEffect(() => {
     let active = true
-    Promise.all([
-      monthlyClosingApi.monthly(selected),
-      monthlyClosingApi.periods(),
-    ])
-      .then(([r, p]) => {
-        if (active) {
-          setReport(r)
-          setPeriods(p)
-        }
+    monthlyClosingApi.periods()
+      .then((rows) => {
+        if (!active) return
+        setPeriods(rows)
+        setSelected(suggestedMonth(rows))
       })
-      .catch((e) => active && setError(toMessage(e)))
-    return () => {
-      active = false
-    }
-  }, [selected])
-  async function action(
-    value: 'open' | 'unlock' | 'close',
-    target = selected,
-  ) {
-    if (busy) return
-    if (
-      (value === 'unlock' || value === 'close') &&
-      !window.confirm(
-        value === 'unlock'
-          ? '마감을 해제하시겠습니까? 정정하면 과거 기간 보고서도 변경됩니다.'
-          : '해당 월의 재고 거래를 마감하시겠습니까?',
-      )
-    )
-      return
+      .catch((failure) => { if (active) setError(toMessage(failure)) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  async function action(value: 'open' | 'close' | 'unlock', month: string) {
+    if (busy || !month) return
+    if (value !== 'open' && !window.confirm(
+      value === 'close'
+        ? `${month} 재고 거래를 마감하시겠습니까?`
+        : `${month} 마감을 해제하시겠습니까?`,
+    )) return
     setBusy(true)
     setError('')
     try {
-      const r = await monthlyClosingApi.periodAction(target, value)
-      setReport(r)
-      setSelected(target)
-      setMonth(monthInput(target))
-      setPeriods(await monthlyClosingApi.periods())
-    } catch (e) {
-      setError(toMessage(e))
+      await monthlyClosingApi.periodAction(month, value)
+      const rows = await monthlyClosingApi.periods()
+      setPeriods(rows)
+      setSelected(value === 'close' ? suggestedMonth(rows) : month)
+    } catch (failure) {
+      setError(toMessage(failure))
     } finally {
       setBusy(false)
     }
   }
+
   if (!hasPermission('MCLOSE:read')) return <Navigate to="/" replace />
-  const canUpdate = hasPermission('MCLOSE:update'),
-    period = report?.period
+  const canUpdate = hasPermission('MCLOSE:update')
+  const period = periods.find((row) => row.yearMonth === selected)
+  const closed = periods.filter((row) => row.locked)
+  const latestClosed = closed[0]?.yearMonth
+
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap justify-between gap-2">
-        <h1 className="text-lg font-semibold">재고 월 마감 · 회사 전체</h1>
-        <div className="page-actions">
-          <Button
-            variant="secondary"
-            disabled={!report || busy}
-            onClick={() =>
-              printDocument({
-                title: `월 수불 ${selected}`,
-                fields: [['상태', period?.locked ? '마감' : '개시']],
-                columns: monthlyWarehouseColumns.map((c) => c[1]),
-                rows: (report?.warehouses ?? []).map((r) =>
-                  monthlyWarehouseColumns.map((c) =>
-                    formatStockValue(c[0], r[c[0]], numericPrecision),
-                  ),
-                ),
-              })
-            }
-          >
-            인쇄
-          </Button>
-          {canUpdate && (
-            <>
-              <Button
-                variant="secondary"
-                disabled={busy || Boolean(period?.locked)}
-                onClick={() => void action('open')}
-              >
-                월 개시
-              </Button>
-              <Button
-                disabled={busy || !period || period.locked}
-                onClick={() => void action('close')}
-              >
-                마감
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy || !period?.locked}
-                onClick={() => void action('unlock')}
-              >
-                마감 해제
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy || !report}
-                onClick={() => void action('open', report!.nextMonth)}
-              >
-                다음 월 개시
-              </Button>
-            </>
+    <section className="space-y-4">
+      <h1 className="text-lg font-semibold">재고 월 마감</h1>
+      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 md:p-5">
+        <h2 className="font-semibold">이번 마감 대상</h2>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="space-y-1.5 text-sm">
+            <span className="block font-medium">마감월</span>
+            <Input aria-label="마감월" type="month" required disabled={loading || busy}
+              value={selected ? monthInput(selected) : ''}
+              onChange={(event) => setSelected(event.target.value.replace('-', ''))} />
+          </label>
+          <span className="pb-1 text-sm text-slate-600">
+            상태: {period ? (period.locked ? '마감' : '개시') : '미개시'}
+          </span>
+          {canUpdate && !period?.locked && (
+            <Button disabled={loading || busy || !selected}
+              onClick={() => void action(period ? 'close' : 'open', selected)}>
+              {period ? `${selected} 마감` : `${selected} 월 개시`}
+            </Button>
           )}
         </div>
-      </div>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setError('')
-          setSelected(dateValue(month))
-        }}
-      >
-        <Input
-          aria-label="대상 월"
-          type="month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          required
-        />
-        <Button type="submit" variant="secondary" disabled={busy}>
-          조회
-        </Button>
-      </form>
-      {error && (
-        <p role="alert" className="text-xs text-red-700">
-          {error}
-        </p>
-      )}
-      <p className="text-xs">
-        {selected}:{' '}
-        {period ? (period.locked ? '월 마감' : '개시') : '미개방'}{' '}
-      </p>
-      <p className="text-xs text-slate-600">
-        회사별로 여러 월을 개시할 수 있습니다. 재고 처리 시 전기월의 마감
-        여부를 확인합니다. 마감은 거래 잠금만 수행하며 기간 수불은 확정
-        전표에서 조회합니다. 수령 대기는 집계에서 제외합니다.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {periods.map((p) => (
-          <Button
-            key={p.yearMonth}
-            variant="secondary"
-            onClick={() => {
-              setSelected(p.yearMonth)
-              setMonth(monthInput(p.yearMonth))
-            }}
-          >
-            {p.yearMonth} {p.locked ? '마감' : '개시'}{' '}
-          </Button>
-        ))}
-      </div>
-      <ReportTable
-        title="창고별 월 수불 (수량·금액)"
-        rows={report?.warehouses ?? []}
-        columns={monthlyWarehouseColumns}
-      />
-      {period && <DocumentAudit record={period} />}
+        {!closed.length && <p className="text-xs text-slate-600">첫 마감월은 직접 선택할 수 있습니다.</p>}
+      </section>
+      <section className="rounded-lg border border-slate-200 bg-white p-4 md:p-5">
+        <h2 className="mb-3 font-semibold">마감 현황</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead><tr className="border-b bg-slate-50">
+              <th className="p-2">마감월</th><th className="p-2">상태</th>
+              <th className="p-2">최종 처리자</th><th className="p-2">처리 시각</th>
+              <th className="p-2">작업</th>
+            </tr></thead>
+            <tbody>
+              {closed.map((row) => <tr key={row.yearMonth} className="border-b">
+                <td className="p-2">{row.yearMonth}</td>
+                <td className="p-2">마감</td>
+                <td className="p-2">{row.updatedBy ?? row.createdBy}</td>
+                <td className="p-2">{formatDateTime(row.updatedAt ?? row.createdAt)}</td>
+                <td className="p-2">{canUpdate && row.yearMonth === latestClosed &&
+                  <Button variant="secondary" disabled={busy}
+                    onClick={() => void action('unlock', row.yearMonth)}>마감 해제</Button>}</td>
+              </tr>)}
+              {!closed.length && <tr><td colSpan={5} className="p-4 text-center text-slate-500">마감된 월이 없습니다.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   )
 }

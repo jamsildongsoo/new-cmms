@@ -68,6 +68,7 @@ export interface InventoryOptions {
   warehouses: { siteId: string; warehouseId: string; name: string }[]
   orders: { orderId: string; documentNo: string; title: string }[]
   periods: Period[]
+  balances: { siteId: string; warehouseId: string; materialId: string; quantity: string; amount: string }[]
 }
 export interface PurchaseReceiptSource {
   title: string

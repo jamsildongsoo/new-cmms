@@ -59,6 +59,12 @@ export class DepartmentsService {
       createdBy: userContext.userId,
     });
 
+    await this.assertValidParent(
+      userContext.companyId,
+      deptId,
+      department.parentDeptId,
+    );
+
     return this.toResponse(await this.departmentRepository.save(department));
   }
 
@@ -80,6 +86,11 @@ export class DepartmentsService {
         dto.parentDeptId,
         department.deptId,
       );
+      await this.assertValidParent(
+        userContext.companyId,
+        department.deptId,
+        department.parentDeptId,
+      );
     }
 
     department.updatedBy = userContext.userId;
@@ -96,6 +107,16 @@ export class DepartmentsService {
       userContext.companyId,
       deptId,
     );
+    if (
+      await this.departmentRepository.countBy({
+        companyId: userContext.companyId,
+        parentDeptId: department.deptId,
+        deleteYn: 'N',
+      })
+    )
+      throw new ConflictException(
+        'Active child departments must be moved first',
+      );
     department.deleteYn = 'Y';
     department.updatedBy = userContext.userId;
     department.updatedAt = new Date();
@@ -126,6 +147,32 @@ export class DepartmentsService {
       throw new BadRequestException('parentDeptId cannot equal deptId');
     }
     return parentDeptId;
+  }
+
+  private async assertValidParent(
+    companyId: string,
+    deptId: string,
+    parentDeptId: string | null,
+  ): Promise<void> {
+    const seen = new Set([deptId]);
+    let current = parentDeptId;
+    while (current) {
+      if (seen.has(current))
+        throw new BadRequestException(
+          'Department hierarchy cannot contain a cycle',
+        );
+      seen.add(current);
+      const parent = await this.departmentRepository.findOneBy({
+        companyId,
+        deptId: current,
+        deleteYn: 'N',
+      });
+      if (!parent)
+        throw new BadRequestException(
+          'Parent department must be active in the same company',
+        );
+      current = parent.parentDeptId;
+    }
   }
 
   private requireTrimmedString(

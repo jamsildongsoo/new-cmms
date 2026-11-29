@@ -1,3 +1,4 @@
+import { applyDocumentScope } from '../../common/utils/document-scope.util';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { businessDate } from '../../common/utils/date.util';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -52,26 +53,7 @@ export class WorkRequestService {
     query
       .where('wr.companyId = :companyId', { companyId: user.companyId })
       .andWhere('wr.deleteYn = :deleteYn', { deleteYn: 'N' });
-    if (user.accessScope === 'COMPANY_ALL') return query;
-    if (user.accessScope === 'OWN_SITE' && user.siteId)
-      return query.andWhere('wr.siteId = :scopeSiteId', {
-        scopeSiteId: user.siteId,
-      });
-    if (user.accessScope === 'OWN_DEPARTMENT' && user.deptId)
-      return query.andWhere(
-        `wr.deptId IN (
-        WITH RECURSIVE scope_departments AS (
-          SELECT "deptId" FROM "department" WHERE "companyId" = :companyId AND "deptId" = :scopeDeptId AND "deleteYn" = 'N'
-          UNION
-          SELECT d."deptId" FROM "department" d JOIN scope_departments p ON d."parentDeptId" = p."deptId"
-          WHERE d."companyId" = :companyId AND d."deleteYn" = 'N'
-        ) SELECT "deptId" FROM scope_departments
-      )`,
-        { scopeDeptId: user.deptId },
-      );
-    throw new ForbiddenException(
-      'Document access scope or affiliation is missing',
-    );
+    return applyDocumentScope(query, 'wr', user);
   }
   async findAll(user: UserContext, filter: SearchWorkRequestDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -180,26 +162,7 @@ export class WorkRequestService {
     query
       .where('wo.companyId = :companyId', { companyId: user.companyId })
       .andWhere('wo.deleteYn = :deleteYn', { deleteYn: 'N' });
-    if (user.accessScope === 'COMPANY_ALL') return query;
-    if (user.accessScope === 'OWN_SITE' && user.siteId)
-      return query.andWhere('wo.siteId = :scopeSiteId', {
-        scopeSiteId: user.siteId,
-      });
-    if (user.accessScope === 'OWN_DEPARTMENT' && user.deptId)
-      return query.andWhere(
-        `wo.deptId IN (
-        WITH RECURSIVE scope_departments AS (
-          SELECT "deptId" FROM "department" WHERE "companyId" = :companyId AND "deptId" = :scopeDeptId AND "deleteYn" = 'N'
-          UNION
-          SELECT d."deptId" FROM "department" d JOIN scope_departments p ON d."parentDeptId" = p."deptId"
-          WHERE d."companyId" = :companyId AND d."deleteYn" = 'N'
-        ) SELECT "deptId" FROM scope_departments
-      )`,
-        { scopeDeptId: user.deptId },
-      );
-    throw new ForbiddenException(
-      'Document access scope or affiliation is missing',
-    );
+    return applyDocumentScope(query, 'wo', user);
   }
 
   /** 작업요청 접근과 작업오더 조회 권한·범위를 각각 확인한 뒤 연결 계획을 반환한다. */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
+import { Field } from '@/shared/ui/Field'
 import { toMessage } from '@/shared/api/errors'
 import { getEquipmentTree, type Equipment } from './equipment.api'
 
@@ -144,9 +145,7 @@ export function ParentEquipmentSelect({
   onChange: (id: string) => void
   disabled: boolean
 }) {
-  const [opened, setOpened] = useState(false),
-    [search, setSearch] = useState(''),
-    [loaded, setLoaded] = useState<{ siteId: string; items: Equipment[] }>({
+  const [loaded, setLoaded] = useState<{ siteId: string; items: Equipment[] }>({
       siteId: '',
       items: [],
     }),
@@ -164,70 +163,31 @@ export function ParentEquipmentSelect({
     }
   }, [siteId])
   const items = loaded.siteId === siteId ? loaded.items : [],
-    parent = items.find((i) => i.equipmentId === value)
+    excluded = excludedEquipment(items, equipmentId),
+    choices = items.filter((item) => !excluded.has(item.equipmentId)),
+    parent = choices.find((i) => i.equipmentId === value),
+    listId = `parent-equipment-${equipmentId || 'new'}`
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
+    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <Field label="상위 설비 번호">
         <Input
-          aria-label="선택한 상위 설비"
-          readOnly
-          value={
-            parent
-              ? `${parent.equipmentId} / ${parent.name}`
-              : value || '최상위 설비'
-          }
-          disabled={disabled}
-        />
-        <Button
-          type="button"
-          variant="secondary"
+          aria-label="상위 설비 번호"
+          list={listId}
+          placeholder={siteId ? '번호 또는 설비명으로 검색' : '사업장 선택 후 입력'}
+          value={value}
           disabled={disabled || !siteId}
-          onClick={() => setOpened((v) => !v)}
-        >
-          트리 선택
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={disabled || !value}
-          onClick={() => onChange('')}
-        >
-          선택 해제
-        </Button>
-      </div>
-      {value && (
-        <Link
-          className="text-xs text-blue-700 underline"
-          to={`/equipment/${encodeURIComponent(value)}`}
-        >
-          상위 설비 조회
-        </Link>
-      )}
-      {opened && !disabled && (
-        <div className="space-y-2 border p-2">
-          <Input
-            aria-label="상위 설비 검색"
-            placeholder="설비번호 또는 설비명 검색"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {error?.siteId === siteId && <p role="alert">{error.message}</p>}
-          {loaded.siteId !== siteId ? (
-            <p>불러오는 중…</p>
-          ) : (
-            <EquipmentTree
-              items={items}
-              search={search}
-              selected={value}
-              excluded={excludedEquipment(items, equipmentId)}
-              onSelect={(id) => {
-                onChange(id)
-                setOpened(false)
-              }}
-            />
-          )}
-        </div>
-      )}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <datalist id={listId}>
+          {choices.map((item) => (
+            <option key={item.equipmentId} value={item.equipmentId} label={item.name} />
+          ))}
+        </datalist>
+        {error?.siteId === siteId && <p role="alert">{error.message}</p>}
+      </Field>
+      <Field label="상위 설비명">
+        <Input readOnly value={parent?.name ?? ''} />
+      </Field>
     </div>
   )
 }

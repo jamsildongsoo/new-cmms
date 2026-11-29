@@ -108,7 +108,7 @@ async function main() {
       contactName: `담당 ${i + 1}`,
       email: `v${i + 1}@example.com`,
     }))
-    const period = { yearMonth: '202611', locked: false }
+    const period = { yearMonth: '202611', locked: false, createdBy: 'owner', createdAt: '2026-11-01T00:00:00Z', updatedBy: 'owner', updatedAt: '2026-11-15T00:00:00Z' }
     const report = () => ({
       period,
       warehouses: [],
@@ -338,7 +338,9 @@ async function main() {
               period.locked = route.endsWith('/close')
             }
             body = report()
-          } else if (route === '/stock-status')
+          } else if (route === '/stock-status/options')
+            body = { sites: baseOptions.sites, warehouses: [{ siteId: 'S1', value: 'W1', label: '창고' }] }
+          else if (route === '/stock-status')
             body = { warehouses: [], sites: [] }
           else if (route === '/inventory-document') {
             const page = Number(
@@ -371,6 +373,7 @@ async function main() {
               ],
               orders: [],
               periods: [period],
+              balances: [],
             }
         }
         await cdp.send(
@@ -650,14 +653,17 @@ async function main() {
       'PASS purchase lists paginate, reset search page, and hide stale results on failure',
     )
     const beforeList = inventoryReads.length
-    await open('/inventory-in', '입고')
+    await open('/inventory-in', '재고 거래')
     await until(
-      () => evalJS("document.body.textContent.includes('재고 목록 1')"),
+      () => evalJS("document.body.textContent.includes('INV-1')"),
       'inventory list',
     )
+    assert.equal(await evalJS("[...document.querySelectorAll('main nav a')].map(a=>a.textContent.trim()).join(',')"), '입고,출고,창고 간 이동')
+    assert.equal(await evalJS("document.querySelector('main select[aria-label=상태]')"), null)
+    assert.equal(await evalJS("document.body.textContent.includes('재고 목록 1')"), false)
     await click('다음')
     await until(
-      () => evalJS("document.body.textContent.includes('재고 목록 2')"),
+      () => evalJS("document.body.textContent.includes('INV-2')"),
       'inventory next page',
     )
     assert.deepEqual(inventoryReads.slice(beforeList), [
@@ -674,9 +680,9 @@ async function main() {
       ),
       false,
     )
-    console.log('PASS inventory menus use paginated lists without pending tabs')
+    console.log('PASS inventory transaction tabs use paginated lists')
     await open('/monthly-closing', '재고 월 마감')
-    await click('마감')
+    await click('202611 마감')
     await until(
       () => calls.some((c) => c.route.endsWith('/close')),
       'month closed',
@@ -689,7 +695,7 @@ async function main() {
       'PASS separated monthly closing screen calls monthly closing API',
     )
     await open('/stock-status', '재고 현황')
-    await open('/stock-ledger', '재고 수불장')
+    assert.equal(await evalJS("!!document.querySelector('select[aria-label=사업장]') && !!document.querySelector('select[aria-label=창고]') && !!document.querySelector('main input[role=combobox]')"), true)
     period.locked = false
     await open('/inventory-in/new', '입고')
     await field('전기일', '2026-11-15')
@@ -712,11 +718,12 @@ async function main() {
       ),
       true,
     )
-    await field('전표명', '일반입고 검증')
+    assert.equal(await evalJS("[...document.querySelectorAll('main label')].some(l=>l.textContent.startsWith('전표명') || l.textContent.startsWith('관리번호') || l.textContent.startsWith('비고'))"), false)
+    assert.equal(await evalJS("document.body.textContent.includes('첨부파일')"), false)
     await field('수불 유형', 'IN:GENERAL')
-    await field('입고 창고', 'W1')
+    await field('입고 창고', JSON.stringify(['S1', 'W1']))
     await click('품목 추가')
-    await fill('[aria-label="1행 자재"]', 'M1')
+    await fill('[aria-label="자재번호 검색"]', 'M1')
     await fill('[aria-label="1행 수량"]', '2')
     await fill('[aria-label="1행 단가"]', '10')
     await click('확정')
@@ -753,7 +760,7 @@ async function main() {
     assert.ok(
       printText.includes('취소사유') && printText.includes('입력 오류 취소'),
     )
-    await open('/inventory-transfer/new', '타창고출고')
+    await open('/inventory-transfer/new', '창고 간 이동')
     await until(
       () => evalJS("document.body.textContent.includes('수령 창고')"),
       'transfer form',
@@ -845,7 +852,7 @@ async function main() {
     assert.equal(inventoryReads.length, readsBeforeDenied)
     assert.equal(
       await evalJS(
-        'document.querySelector(\'nav a[href="/inventory-transfer"]\') !== null && document.querySelector(\'nav a[href="/purchase-order"]\') !== null',
+        'document.querySelector(\'nav a[href="/inventory-in"]\') !== null && document.querySelector(\'nav a[href="/purchase-order"]\') !== null',
       ),
       true,
     )

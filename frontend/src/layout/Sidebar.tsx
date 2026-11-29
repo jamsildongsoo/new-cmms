@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { menuGroups } from './menu'
 export function Sidebar({
@@ -8,6 +8,7 @@ export function Sidebar({
   open: boolean
   onClose: () => void
 }) {
+  const { pathname } = useLocation()
   return (
     <>
       {open && (
@@ -55,7 +56,8 @@ export function Sidebar({
                       className={({ isActive }) =>
                         [
                           'flex min-h-9 items-center gap-2 rounded-md px-2 py-1 text-sm font-medium focus-visible:outline-blue-600',
-                          isActive
+                          (isActive || (item.path === '/inventory-in' &&
+                            ['/inventory-out', '/inventory-transfer'].some((path) => pathname === path || pathname.startsWith(path + '/'))))
                             ? 'bg-blue-50 text-blue-800'
                             : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                         ].join(' ')

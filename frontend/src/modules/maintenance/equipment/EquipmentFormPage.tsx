@@ -152,18 +152,6 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
   }
 
   const renderField = ([key, label]: (typeof equipmentFields)[number]) => {
-    if (key === 'parentEquipmentId')
-      return (
-        <Field key={key} label={label}>
-          <ParentEquipmentSelect
-            siteId={form.siteId}
-            equipmentId={form.equipmentId}
-            value={form.parentEquipmentId}
-            disabled={readOnly || blocked}
-            onChange={(value) => update('parentEquipmentId', value)}
-          />
-        </Field>
-      )
     const required = [
       'equipmentId',
       'name',
@@ -219,7 +207,7 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
               </option>
             ))}
           </Select>
-        ) : key === 'note' || key === 'spec' ? (
+        ) : key === 'note' ? (
           <Textarea
             value={form[key]}
             disabled={disabled}
@@ -314,16 +302,22 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
             <h2 className="text-base font-semibold">{group.label}</h2>
             {group.label === '일반정보' ? (
               <div className="space-y-3">
-                <div className="grid grid-cols-12 gap-3">
-                  <div className="col-span-3 min-w-0">{equipmentFields.filter(([key]) => key === 'equipmentId').map(renderField)}</div>
-                  <div className="col-span-9 min-w-0">{equipmentFields.filter(([key]) => key === 'name').map(renderField)}</div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
+                  <div className="min-w-0 xl:col-span-3">{equipmentFields.filter(([key]) => key === 'equipmentId').map(renderField)}</div>
+                  <div className="min-w-0 xl:col-span-6">{equipmentFields.filter(([key]) => key === 'name').map(renderField)}</div>
+                  <div className="min-w-0 xl:col-span-3">{equipmentFields.filter(([key]) => key === 'typeCode').map(renderField)}</div>
                 </div>
-                <div className="grid grid-cols-12 gap-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
                   {equipmentFields
                     .filter(([key]) =>
-                      ['siteId', 'deptId', 'typeCode', 'parentEquipmentId'].includes(key),
+                      ['siteId', 'deptId'].includes(key),
                     )
-                    .map((field) => <div key={field[0]} className="col-span-3 min-w-0">{renderField(field)}</div>)}
+                    .map((field) => <div key={field[0]} className="xl:col-span-3 min-w-0">{renderField(field)}</div>)}
+                  <div className="xl:col-span-6 min-w-0">
+                    <ParentEquipmentSelect siteId={form.siteId} equipmentId={form.equipmentId}
+                      value={form.parentEquipmentId} disabled={readOnly || blocked}
+                      onChange={(value) => update('parentEquipmentId', value)} />
+                  </div>
                 </div>
                 {equipmentFields.filter(([key]) => key === 'location').map(renderField)}
               </div>
@@ -331,11 +325,10 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
               <div className="grid grid-cols-12 gap-3">
                 {equipmentFields
                   .filter(([key]) => group.keys.includes(key))
-                  .sort(([a], [b]) => (a === 'spec' ? 1 : b === 'spec' ? -1 : 0))
                   .map((field) => {
                     const key = field[0]
-                    const spanClass = key === 'spec' || key === 'note' ? 'col-span-12'
-                      : ['maker', 'model', 'serialNo', 'installDate', 'pmTargetYn', 'permitTargetYn'].includes(key) ? 'col-span-4' : 'col-span-3'
+                    const spanClass = key === 'note' ? 'col-span-12'
+                      : ['maker', 'model', 'spec', 'serialNo', 'installDate', 'pmTargetYn', 'permitTargetYn'].includes(key) ? 'col-span-4' : 'col-span-3'
                     return <div key={key} className={`${spanClass} min-w-0`}>{renderField(field)}</div>
                   })}
               </div>

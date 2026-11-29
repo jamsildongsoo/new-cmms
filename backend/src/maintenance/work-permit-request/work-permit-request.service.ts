@@ -1,7 +1,7 @@
+import { applyDocumentScope } from '../../common/utils/document-scope.util';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { SearchPermitDto } from '../work-permit/dto/search-permit.dto';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
-import { ForbiddenException } from '@nestjs/common';
 import { DocumentStatus } from '../../common/constants/document-status';
 import type { EntityManager } from 'typeorm';
 /** 허가요청은 작성자 초안에서 신청 완료로 확정하며 전자결재와 분리한다. */
@@ -53,26 +53,7 @@ export class WorkPermitRequestService {
     query
       .where('r.companyId = :companyId', { companyId: user.companyId })
       .andWhere('r.deleteYn = :deleteYn', { deleteYn: 'N' });
-    if (user.accessScope === 'COMPANY_ALL') return query;
-    if (user.accessScope === 'OWN_SITE' && user.siteId)
-      return query.andWhere('r.siteId = :scopeSiteId', {
-        scopeSiteId: user.siteId,
-      });
-    if (user.accessScope === 'OWN_DEPARTMENT' && user.deptId)
-      return query.andWhere(
-        `r.deptId IN (
-        WITH RECURSIVE scope_departments AS (
-          SELECT "deptId" FROM "department" WHERE "companyId" = :companyId AND "deptId" = :scopeDeptId AND "deleteYn" = 'N'
-          UNION
-          SELECT d."deptId" FROM "department" d JOIN scope_departments p ON d."parentDeptId" = p."deptId"
-          WHERE d."companyId" = :companyId AND d."deleteYn" = 'N'
-        ) SELECT "deptId" FROM scope_departments
-      )`,
-        { scopeDeptId: user.deptId },
-      );
-    throw new ForbiddenException(
-      'Document access scope or affiliation is missing',
-    );
+    return applyDocumentScope(query, 'r', user);
   }
   async findAll(user: UserContext, filter: SearchPermitDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);

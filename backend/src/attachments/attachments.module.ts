@@ -8,6 +8,7 @@ import { AttachmentItem } from './entities/attachment-item.entity';
 import { Attachment } from './entities/attachment.entity';
 import { LocalFileStorageService } from './storage/local-file-storage.service';
 import { FILE_STORAGE } from './storage/storage.types';
+import { AttachmentAccessService } from './attachment-access.service';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { FILE_STORAGE } from './storage/storage.types';
   controllers: [AttachmentsController],
   providers: [
     AttachmentsService,
+    AttachmentAccessService,
     LocalFileStorageService,
     { provide: FILE_STORAGE, useExisting: LocalFileStorageService },
   ],

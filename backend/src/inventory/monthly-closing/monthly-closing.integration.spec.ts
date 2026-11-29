@@ -5,16 +5,18 @@ import {
   post,
 } from '../../../test/support/purchase-inventory.fixture';
 
-it('requires contiguous previous months to close and protects posting behind a later close', async () => {
+it('requires contiguous closing and unlocks from the latest month backward', async () => {
   await closing.periodAction(actor, '202604', 'open');
   await expect(closing.periodAction(actor, '202604', 'close')).rejects.toThrow(
     '전월',
   );
   await closing.periodAction(actor, '202603', 'close');
   await closing.periodAction(actor, '202604', 'close');
-  await closing.periodAction(actor, '202603', 'unlock');
-  await expect(post('GENERAL_IN', '1', '10')).rejects.toThrow('후속 마감');
+  await expect(closing.periodAction(actor, '202603', 'unlock')).rejects.toThrow(
+    '가장 최근 마감월',
+  );
   await closing.periodAction(actor, '202604', 'unlock');
+  await closing.periodAction(actor, '202603', 'unlock');
   await post('GENERAL_IN', '1', '10');
 });
 it('reports opening and period changes from stored amounts without repricing prior issues', async () => {

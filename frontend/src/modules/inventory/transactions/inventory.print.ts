@@ -19,14 +19,12 @@ export function printInventory(
   const typeLabel = inventoryLabel(variants, record.type, record.kind)
   const fields: [string, string | null | undefined][] = [
     ['문서번호', record.inventoryDocumentId],
-    ['관리번호', record.documentNo],
     ['수불 유형', typeLabel],
     [
       '상태',
       statuses.find((s) => s.value === record.status)?.label ??
         record.status,
     ],
-    ['제목', record.title],
     ['전기일', dateInput(record.postingDate)],
     ['처리 사업장', record.siteId],
     ['처리 창고', record.warehouseId],
@@ -49,7 +47,7 @@ export function printInventory(
       ['취소시각', formatDateTime(record.cancelledAt)],
       ['취소사유', record.cancelReason],
     )
-  fields.push(['사유', record.reason], ['비고', record.note])
+  fields.push(['사유', record.reason])
   printDocument({
     title: typeLabel,
     fields,
@@ -61,7 +59,6 @@ export function printInventory(
       '수량',
       '단가',
       '금액',
-      '적요',
     ],
     rows: record.items.map((i) => [
       i.materialId,
@@ -71,7 +68,6 @@ export function printInventory(
       formatDecimal(i.quantity, precision.quantity),
       formatDecimal(i.unitPrice, precision.unitPrice),
       i.amount,
-      i.note,
     ]),
   })
 }

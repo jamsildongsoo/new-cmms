@@ -8,6 +8,7 @@ import { MODULE_LIST, ModuleCode } from '../common/constants/modules';
 import { Attachment } from '../attachments/entities/attachment.entity';
 import { AttachmentItem } from '../attachments/entities/attachment-item.entity';
 import { AttachmentsService } from '../attachments/attachments.service';
+import { AttachmentAccessService } from '../attachments/attachment-access.service';
 import { FileStorage } from '../attachments/storage/storage.types';
 import { PurchaseRequest } from '../purchase/purchase-request/entities/purchase-request.entity';
 import { NumberingService } from './numbering.service';
@@ -152,6 +153,7 @@ it('creates separate unbound attachment groups and binds the chosen group on sav
     db.getRepository(AttachmentItem),
     {} as FileStorage,
     {} as ConfigService,
+    { assert: jest.fn().mockResolvedValue(undefined) } as unknown as AttachmentAccessService,
   );
   const first = await service.create(actor, {
     refModule: ModuleCode.PURREQ,
