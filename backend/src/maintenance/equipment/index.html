@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Document</title>
+    </head>
+    <body style="background-color: pink; text-align: center; transition: background-color 0.5s;">
+<h1 id="title" style="background-color: white; display: inline-block;">
+  몰랑이 만지기!!!!
+</h1><h1 style="background-color: white; display: inline-block;">
+   몰랑몰랑!
+</h1>
+<br>
+<p style="background-color: white; display: inline-block;">
+  몰랑한 하루 되세요.
+</p>
+<br>
+   <h2 style="background-color: white; display: inline-block; padding: 10px; border-radius: 15px;">
+  친밀도 ❤️ <span id="count">0</span>
+</h2>
+<div style="background-color: white; width: 250px; height: 20px; border-radius: 20px; margin: auto; overflow: hidden;">
+  <div id="gauge" style="background-color: hotpink; width: 0%; height: 20px;"></div>
+</div>
+    <img id="molang" src="molang.png"
+  style="width: 200px; height: 200px; object-fit: contain; display: block; margin: auto;">
+<br>
+  <button onclick="increase()">몰랑이 쓰다듬기
+</button>
+<script>
+  let count = 0;
+
+function increase() {
+  count++;
+  document.getElementById("gauge").style.width = Math.min(count, 100) + "%";
+  document.getElementById("count").textContent = count;
+
+  if (count >= 40) {
+    document.getElementById("molang").src = "happymolang.png";
+    document.body.style.backgroundColor = "pink";
+  } else if (count >= 20) {
+    document.getElementById("molang").src = "chorongmolang.png";
+    document.body.style.backgroundColor = "#B7F0E6";
+  }
+}
+</script>
+    </body>
+</html>
