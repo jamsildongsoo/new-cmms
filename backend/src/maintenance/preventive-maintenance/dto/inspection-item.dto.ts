@@ -1,18 +1,23 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class InspectionItemDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
+  @MaxLength(50)
+  itemId?: string;
+
+  @IsString()
   @MaxLength(200)
-  name: string;
+  inspectionItem: string;
 
   @IsString()
   @MaxLength(500)
   standardValue: string;
 
-  @IsString()
   @MaxLength(500)
-  inspectionValue: string;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 6 })
+  measuredValue?: number | null;
 
   @IsString()
   @MaxLength(50)

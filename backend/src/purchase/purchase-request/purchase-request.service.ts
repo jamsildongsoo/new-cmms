@@ -1,8 +1,6 @@
-import { applyDocumentScope } from '../../common/utils/document-scope.util';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { inputQuantity } from '../../common/utils/decimal.util';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
-import { CodeGroup } from '../../common/constants/code';
 import { CreatePurchaseRequestDto } from './dto/create-purchase-request.dto';
 /** 구매요청의 품목·수량과 결재 상태를 관리한다. */
 import {
@@ -18,27 +16,31 @@ import { UserContext } from '../../auth/types/user-context.type';
 import { businessDate } from '../../common/utils/date.util';
 import { decimal, qty } from '../../common/utils/decimal.util';
 import { DocumentStatus } from '../../common/constants/document-status';
-import { CodeItem } from '../../codes/code-items/entities/code-item.entity';
 import { Material } from '../../inventory/material/entities/material.entity';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Department } from '../../organization/departments/entities/department.entity';
 import { User } from '../../identity/users/entities/user.entity';
 import { PurchaseRequest } from '../purchase-request/entities/purchase-request.entity';
 import { PurchaseRequestItem } from '../purchase-request/entities/purchase-request-item.entity';
+import { PurchaseOrder } from '../purchase-order/entities/purchase-order.entity';
 import { PurchaseRequestSaveDto } from './dto/purchase-request.dto';
 import { PurchaseSearchDto } from '../common/purchase-search.dto';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 type Header = PurchaseRequest;
 type Item = PurchaseRequestItem;
 @Injectable()
 export class PurchaseRequestService {
   private transactionManager?: EntityManager;
   withManager(manager: EntityManager): PurchaseRequestService {
-    const scoped = new PurchaseRequestService(this.db);
+    const scoped = new PurchaseRequestService(this.db, this.documentPolicy);
     scoped.transactionManager = manager;
     return scoped;
   }
 
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly documentPolicy = new DocumentPolicyService(),
+  ) {}
   create(user: UserContext, dto: CreatePurchaseRequestDto) {
     return this.save(user, dto.requestId, dto, true);
   }
@@ -60,7 +62,7 @@ export class PurchaseRequestService {
     query
       .where('p.companyId = :companyId', { companyId: user.companyId })
       .andWhere('p.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'p', user);
+    return this.documentPolicy.applyDocumentScope(query, 'p', user);
   }
   async findAll(user: UserContext, filter: PurchaseSearchDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -70,19 +72,64 @@ export class PurchaseRequestService {
         'p.documentNo',
         'p.title',
         'p.requestDate',
+        'p.requiredDate',
+        'p.siteId',
+        'p.deptId',
+        'p.requesterId',
+        'p.priorityCode',
         'p.status',
       ])
       .orderBy('p.createdAt', 'DESC')
       .addOrderBy('p.requestId', 'DESC');
     applyTypedSearch(q, filter.search, filter.searchType, { id: 'p.requestId', documentNo: 'p.documentNo', title: 'p.title', createdBy: 'p.createdBy' }, ['p.requestId', 'p.documentNo', 'p.title']);
     const [items, total] = await q.skip(offset).take(limit).getManyAndCount();
+    const orderStatusByRequest = new Map<string, string>();
+    if (items.length) {
+      const orderQuery = this.db
+        .getRepository(PurchaseOrder)
+        .createQueryBuilder('po')
+        .select(['po.orderId', 'po.refId', 'po.status'])
+        .where('po.refModule = :refModule', { refModule: 'PURREQ' })
+        .andWhere('po.refId IN (:...requestIds)', {
+          requestIds: items.map((item) => item.requestId),
+        });
+      const orders = await this.documentPolicy
+        .applyDocumentScope(orderQuery, 'po', user)
+        .getMany();
+      const statuses = new Map<string, string[]>();
+      for (const order of orders) {
+        if (!order.refId) continue;
+        statuses.set(order.refId, [...(statuses.get(order.refId) ?? []), order.status]);
+      }
+      for (const item of items) {
+        const values = statuses.get(item.requestId) ?? [];
+        orderStatusByRequest.set(
+          item.requestId,
+          values.length === 0
+            ? '미생성'
+            : values.includes(DocumentStatus.DRAFT)
+              ? '작성 중'
+              : values.includes(DocumentStatus.PROGRESS)
+                ? '대기'
+                : values.every((value) => value === DocumentStatus.CONFIRMED)
+                  ? '확정'
+                  : '처리 중',
+        );
+      }
+    }
     return {
       items: items.map(
-        ({ requestId, documentNo, title, requestDate, status }) => ({
+        ({ requestId, documentNo, title, requestDate, requiredDate, siteId, deptId, requesterId, priorityCode, status }) => ({
           requestId,
           documentNo,
           title,
           requestDate,
+          requiredDate,
+          siteId,
+          deptId,
+          requesterId,
+          priorityCode,
+          purchaseOrderStatus: orderStatusByRequest.get(requestId) ?? '미생성',
           status,
         }),
       ),
@@ -128,7 +175,7 @@ export class PurchaseRequestService {
   async options(user: UserContext) {
     this.scoped(user);
     const companyId = user.companyId;
-    const [materials, sites, departments, users, types] = await Promise.all([
+    const [materials, sites, departments, users] = await Promise.all([
       (this.transactionManager ?? this.db).getRepository(Material).find({
         where: { companyId, deleteYn: 'N' },
         order: { materialId: 'ASC' },
@@ -142,10 +189,6 @@ export class PurchaseRequestService {
       (this.transactionManager ?? this.db)
         .getRepository(User)
         .find({ where: { companyId, deleteYn: 'N' } }),
-      (this.transactionManager ?? this.db).getRepository(CodeItem).find({
-        where: { companyId, codeId: CodeGroup.PURREQ_TYPE },
-        order: { sortOrder: 'ASC' },
-      }),
     ]);
     const options = {
       materials: materials.map(({ materialId, name, spec, baseUnit }) => ({
@@ -157,7 +200,6 @@ export class PurchaseRequestService {
       sites: sites.map((r) => ({ value: r.siteId, label: r.name })),
       departments: departments.map((r) => ({ value: r.deptId, label: r.name })),
       users: users.map((r) => ({ value: r.userId, label: r.name })),
-      types: types.map((r) => ({ value: r.codeItemId, label: r.name })),
     };
     return options;
   }
@@ -181,18 +223,8 @@ export class PurchaseRequestService {
         })
       )
         throw new ConflictException('이미 존재하는 문서입니다.');
-      const siteId = dto.siteId ?? old?.siteId ?? user.siteId,
+      const siteId = dto.siteId ?? old?.siteId ?? user.siteId!,
         deptId = dto.deptId ?? old?.deptId ?? user.deptId;
-      if (
-        dto.typeCode &&
-        (!old || dto.typeCode !== old.typeCode) &&
-        !(await manager.getRepository(CodeItem).findOneBy({
-          companyId: user.companyId,
-          codeId: CodeGroup.PURREQ_TYPE,
-          codeItemId: dto.typeCode,
-        }))
-      )
-        throw new BadRequestException('유형 코드가 없습니다.');
       const seen = new Set<string>(),
         items: Item[] = [];
       for (const [index, input] of dto.items.entries()) {
@@ -237,7 +269,7 @@ export class PurchaseRequestService {
         siteId,
         deptId,
         requesterId: dto.requesterId ?? old?.requesterId ?? user.userId,
-        typeCode: dto.typeCode?.trim() || null,
+        priorityCode: dto.priorityCode?.trim() || null,
         content: dto.content?.trim() || null,
         note: dto.note?.trim() || null,
         attachmentId: dto.attachmentId?.trim() || null,

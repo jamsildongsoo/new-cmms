@@ -15,8 +15,7 @@ export class WorkRequest extends AuditEntity {
     string | null;
   @Column({ type: 'varchar', length: 50 }) requesterId: string;
   // 작성 당시 소속을 보존한다. 별도 접수 부서나 담당자를 자동 추론하지 않는다.
-  @Column({ type: 'varchar', length: 30, nullable: true }) siteId:
-    string | null;
+  @Column({ type: 'varchar', length: 30 }) siteId: string;
   @Column({ type: 'varchar', length: 30, nullable: true }) deptId:
     string | null;
   @Column({ type: 'varchar', length: 50, nullable: true }) attachmentId:

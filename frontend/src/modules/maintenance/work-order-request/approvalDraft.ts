@@ -1,6 +1,6 @@
 // 모듈·권한 원본: backend/src/common/constants/modules.ts (MODULES), backend/src/common/constants/permissions.ts (MODULE_ACTIONS).
 import { buildSnapshot, type ApprovalDraft } from '@/modules/approvals'
-import type { WorkRequest } from './workRequest.api'
+import type { WorkRequest } from './workOrderRequest.api'
 export function toWorkRequestDraft(row: WorkRequest): ApprovalDraft {
   return {
     refModule: 'WRKREQ',

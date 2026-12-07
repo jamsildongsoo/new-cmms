@@ -1,4 +1,4 @@
-import { WorkRequest } from '../maintenance/work-request/entities/work-request.entity';
+import { WorkRequest } from '../maintenance/work-order-request/entities/work-order-request.entity';
 import { EntityTarget } from 'typeorm';
 import { ModuleCode } from '../common/constants/modules';
 import { PreventiveMaintenance } from '../maintenance/preventive-maintenance/entities/preventive-maintenance.entity';

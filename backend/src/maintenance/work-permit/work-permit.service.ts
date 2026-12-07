@@ -1,4 +1,4 @@
-import { applyDocumentScope } from '../../common/utils/document-scope.util';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { SearchPermitDto } from './dto/search-permit.dto';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -19,7 +19,6 @@ import { UserContext } from '../../auth/types/user-context.type';
 import { User } from '../../identity/users/entities/user.entity';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Department } from '../../organization/departments/entities/department.entity';
-import { AttachmentItem } from '../../attachments/entities/attachment-item.entity';
 import { Approval } from '../../approvals/entities/approval.entity';
 import { ApprovalStep } from '../../approvals/entities/approval-step.entity';
 import { WorkPermitRequestService } from '../work-permit-request/work-permit-request.service';
@@ -30,9 +29,8 @@ import { SaveWorkPermitDto } from './dto/permit-data.dto';
 import {
   PERMIT_NAMES,
   PERMIT_TEMPLATES,
-  REQUIRED_DOCUMENTS,
 } from './permit-template';
-import { permitOwner, validatePermitData } from './permit-validation';
+import { validatePermitData } from './permit-validation';
 @Injectable()
 export class WorkPermitService {
   withManager(manager: EntityManager): WorkPermitService {
@@ -46,6 +44,7 @@ export class WorkPermitService {
     @InjectRepository(WorkPermit)
     private readonly repository: Repository<WorkPermit>,
     private readonly requests: WorkPermitRequestService,
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
   private query(user: UserContext) {
     // 이 모듈의 조회 정책이다. 기본 조건 뒤에는 andWhere로 업무 조건을 추가한다.
@@ -53,7 +52,7 @@ export class WorkPermitService {
     query
       .where('p.companyId = :companyId', { companyId: user.companyId })
       .andWhere('p.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'p', user);
+    return this.documentPolicy.applyDocumentScope(query, 'p', user);
   }
   async findAll(user: UserContext, filter: SearchPermitDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -61,6 +60,8 @@ export class WorkPermitService {
       'p.workPermitId',
       'p.documentNo',
       'p.data',
+      'p.siteId',
+      'p.deptId',
       'p.status',
     ]);
     // 설비번호는 직접 입력 참고값이다. 검색 대상은 문서번호·관리번호·작업명만 둔다.
@@ -76,6 +77,11 @@ export class WorkPermitService {
         workPermitId: row.workPermitId,
         documentNo: row.documentNo,
         title: row.data.title,
+        equipmentName: row.data.equipmentName ?? '',
+        permitFrom: row.data.startTime,
+        permitTo: row.data.endTime,
+        siteId: row.siteId,
+        deptId: row.deptId,
         applicantName: row.data.applicantName,
         status: row.status,
       })),
@@ -116,7 +122,6 @@ export class WorkPermitService {
       departments: departments.map(({ deptId, name }) => ({ value: deptId, label: name })),
       templates: PERMIT_TEMPLATES,
       names: PERMIT_NAMES,
-      documents: REQUIRED_DOCUMENTS,
       users: users.map((u) => ({ value: u.userId, label: u.name })),
     };
   }
@@ -181,6 +186,7 @@ export class WorkPermitService {
         throw new BadRequestException('유효한 발급자·승인자를 지정하십시오.');
   }
   async create(user: UserContext, dto: CreateWorkPermitDto) {
+    if (!user.siteId) throw new BadRequestException('사업장이 지정된 사용자만 작업허가를 작성할 수 있습니다.');
     await this.validate(user, dto);
     if (
       await this.repository.findOneBy({
@@ -194,7 +200,7 @@ export class WorkPermitService {
         Object.assign({}, dto, {
           documentNo: dto.documentNo?.trim() ?? '',
           companyId: user.companyId,
-          siteId: user.siteId ?? null,
+          siteId: user.siteId,
           deptId: user.deptId || null,
           refModule: dto.refModule ?? null,
           refId: dto.refId ?? null,
@@ -209,11 +215,14 @@ export class WorkPermitService {
   }
   async update(user: UserContext, id: string, dto: UpdateWorkPermitDto) {
     const row = await this.findOne(user, id);
-    permitOwner(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     await this.validate(user, dto);
     Object.assign(row, {
       documentNo: dto.documentNo?.trim() ?? '',
       data: dto.data,
+      formData: dto.formData ?? {},
+      formTemplate: dto.formTemplate ?? {},
       refModule: dto.refModule ?? null,
       refId: dto.refId ?? null,
       permitTypes: dto.permitTypes,
@@ -221,7 +230,6 @@ export class WorkPermitService {
       issuerId: dto.issuerId,
       approverId: dto.approverId,
       attachmentId: dto.attachmentId ?? null,
-      documentFiles: dto.documentFiles,
       updatedBy: user.userId,
       updatedAt: new Date(),
     });
@@ -229,7 +237,8 @@ export class WorkPermitService {
   }
   async remove(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    permitOwner(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     row.deleteYn = 'Y';
     row.updatedBy = user.userId;
     row.updatedAt = new Date();
@@ -237,34 +246,12 @@ export class WorkPermitService {
   }
   async approvalDraft(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    permitOwner(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     await this.validate(user, row);
     const source = row.refId
       ? await this.requests.findOne(user, row.refId)
       : null;
-    const groups = [row.attachmentId, source?.attachmentId].filter(Boolean);
-    for (const requirement of REQUIRED_DOCUMENTS) {
-      const files = row.documentFiles.filter(
-        (f) => f.requirementId === requirement.id,
-      );
-      if (!files.length)
-        throw new BadRequestException(`${requirement.name} 첨부가 필요합니다.`);
-      for (const f of files) {
-        if (
-          !groups.includes(f.attachmentId) ||
-          !(await this.repository.manager
-            .getRepository(AttachmentItem)
-            .findOneBy({
-              companyId: user.companyId,
-              attachmentId: f.attachmentId,
-              itemNo: f.itemNo,
-            }))
-        )
-          throw new BadRequestException(
-            `${requirement.name}의 실제 파일을 확인하십시오.`,
-          );
-      }
-    }
     const paragraph = (text: string) => ({
       type: 'paragraph',
       content: text ? [{ type: 'text', text }] : [],

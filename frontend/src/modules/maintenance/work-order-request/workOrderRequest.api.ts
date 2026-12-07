@@ -36,7 +36,7 @@ export interface RelatedPlan {
   workDate: string
   status: DocumentStatus
 }
-// API 계약: backend/src/maintenance/work-request의 목록 DTO·응답과 함께 수정한다.
+// API 계약: backend/src/maintenance/work-order-request의 목록 DTO·응답과 함께 수정한다.
 export interface WorkRequestSearch {
   page?: number
   search?: string
@@ -48,8 +48,10 @@ export type WorkRequestListItem = Pick<
   | 'documentNo'
   | 'title'
   | 'equipmentId'
-  | 'occurredDate'
   | 'priorityCode'
+  | 'siteId'
+  | 'deptId'
+  | 'requesterId'
   | 'status'
 >
 export interface WorkRequestPage {
@@ -59,25 +61,25 @@ export interface WorkRequestPage {
   limit: number
 }
 export async function getWorkRequests(params: WorkRequestSearch = {}) {
-  return (await http.get<WorkRequestPage>('/work-request', { params })).data
+  return (await http.get<WorkRequestPage>('/work-order-request', { params })).data
 }
 export async function getWorkRequest(id: string) {
   return (
-    await http.get<WorkRequest>(`/work-request/${encodeURIComponent(id)}`)
+    await http.get<WorkRequest>(`/work-order-request/${encodeURIComponent(id)}`)
   ).data
 }
 export async function getWorkRequestOptions() {
-  return (await http.get<WorkRequestOptions>('/work-request/options')).data
+  return (await http.get<WorkRequestOptions>('/work-order-request/options')).data
 }
 export async function getRelatedPlans(id: string) {
   return (
     await http.get<RelatedPlan[]>(
-      `/work-request/${encodeURIComponent(id)}/plans`,
+      `/work-order-request/${encodeURIComponent(id)}/plans`,
     )
   ).data
 }
 export async function createWorkRequest(payload: WorkRequestPayload) {
-  return (await http.post<WorkRequest>('/work-request', payload)).data
+  return (await http.post<WorkRequest>('/work-order-request', payload)).data
 }
 
 export async function updateWorkRequest(
@@ -86,13 +88,13 @@ export async function updateWorkRequest(
 ) {
   return (
     await http.patch<WorkRequest>(
-      `/work-request/${encodeURIComponent(id)}`,
+      `/work-order-request/${encodeURIComponent(id)}`,
       payload,
     )
   ).data
 }
 export async function deleteWorkRequest(id: string) {
   return (
-    await http.delete<WorkRequest>(`/work-request/${encodeURIComponent(id)}`)
+    await http.delete<WorkRequest>(`/work-order-request/${encodeURIComponent(id)}`)
   ).data
 }

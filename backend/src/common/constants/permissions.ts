@@ -39,7 +39,6 @@ export const MODULE_ACTIONS = {
   PURORD: ['create', 'read', 'update', 'delete'],
   INVDOC: ['create', 'read', 'update'],
   STOCK: ['read'],
-  LEDGER: ['read'],
   MCLOSE: ['read', 'update'],
   APPROV: [],
 } as const satisfies Record<ModuleCode, readonly PermissionAction[]>;

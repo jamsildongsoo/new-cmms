@@ -17,6 +17,7 @@ import { Material } from '../material/entities/material.entity';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Warehouse } from '../../organization/warehouses/entities/warehouse.entity';
 import { stockChange } from './stock-processing.service';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 
 type Entry = Pick<
   InventoryDocument,
@@ -34,7 +35,10 @@ type Entry = Pick<
   >;
 @Injectable()
 export class StockQueryService {
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly documentPolicy = new DocumentPolicyService(),
+  ) {}
   private scopeSite(user: UserContext) {
     if (user.accessScope === 'COMPANY_ALL') return undefined;
     if (
@@ -63,12 +67,11 @@ export class StockQueryService {
     };
   }
   async balances(user: UserContext, filter: InventorySearchDto = {}) {
-    const scope = this.scopeSite(user);
     const q = this.db
       .getRepository(StockBalance)
       .createQueryBuilder('b')
       .where('b.companyId=:companyId', { companyId: user.companyId });
-    if (scope) q.andWhere('b.siteId=:scope', { scope });
+    this.documentPolicy.applyInventoryScope(q, 'b', user);
     for (const field of ['siteId', 'warehouseId', 'materialId'] as const)
       if (filter[field])
         q.andWhere(`b.${field}=:${field}`, { [field]: filter[field] });
@@ -129,7 +132,6 @@ export class StockQueryService {
     };
   }
   private async entries(user: UserContext, filter: InventorySearchDto = {}) {
-    const scope = this.scopeSite(user);
     const q = this.db
       .getRepository(InventoryDocument)
       .createQueryBuilder('d')
@@ -140,7 +142,7 @@ export class StockQueryService {
       )
       .where('d.companyId=:companyId', { companyId: user.companyId })
       .andWhere("d.status='C' AND d.deleteYn='N'");
-    if (scope) q.andWhere('d.siteId=:scope', { scope });
+    this.documentPolicy.applyInventoryScope(q, 'd', user);
     for (const field of ['siteId', 'warehouseId'] as const)
       if (filter[field])
         q.andWhere(`d.${field}=:${field}`, { [field]: filter[field] });

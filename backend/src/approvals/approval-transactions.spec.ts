@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import { WorkRequest } from '../maintenance/work-request/entities/work-request.entity';
+import { WorkRequest } from '../maintenance/work-order-request/entities/work-order-request.entity';
 import { Equipment } from '../maintenance/equipment/entities/equipment.entity';
-import { WorkRequestService } from '../maintenance/work-request/work-request.service';
+import { WorkRequestService } from '../maintenance/work-order-request/work-order-request.service';
 import { DataSource } from 'typeorm';
 import { postgresTestDatabase } from '../../test/support/pglite';
 import { ApprovalsService } from './approvals.service';

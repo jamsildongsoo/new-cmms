@@ -11,7 +11,7 @@ import {
 } from './purchase-order.api'
 
 // 확인용 연결 이력이다. 기존 발주 상태나 수량으로 추가 발주를 차단하지 않는다.
-export function LinkedPurchaseOrders({ requestId }: { requestId: string }) {
+export function LinkedPurchaseOrders({ requestId, canCreate = false }: { requestId: string; canCreate?: boolean }) {
   const { hasPermission } = useAuth()
   const allowed = hasPermission('PURORD:read')
   const [result, setResult] = useState<{
@@ -38,7 +38,14 @@ export function LinkedPurchaseOrders({ requestId }: { requestId: string }) {
   const current = result?.id === requestId ? result : null
   return (
     <section className="space-y-2 text-xs">
-      <h2 className="text-base font-semibold">연결 발주 이력</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">연결 발주 이력</h2>
+        {canCreate && (
+          <Link className="inline-flex h-8 items-center rounded-md border border-blue-700 bg-blue-700 px-3 text-xs font-medium text-white hover:bg-blue-800" to={`/purchase-order/new?requestId=${encodeURIComponent(requestId)}`}>
+            구매오더 신규 작성
+          </Link>
+        )}
+      </div>
       {!current ? (
         <p>불러오는 중…</p>
       ) : current.error ? (

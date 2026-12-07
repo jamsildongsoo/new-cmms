@@ -5,7 +5,7 @@ export const PERMIT_NAMES = {
   CONFINED_SPACE: '밀폐공간',
   WORK_AT_HEIGHT: '고소',
   ELECTRICAL: '전기',
-  HEAVY_LIFTING: '양중',
+  HEAVY_LIFTING: '중량',
   EXCAVATION: '굴착',
 } as const;
 export type PermitType = keyof typeof PERMIT_NAMES;

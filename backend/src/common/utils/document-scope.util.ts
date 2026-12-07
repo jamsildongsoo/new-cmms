@@ -8,23 +8,25 @@ export function applyDocumentScope<T extends ObjectLiteral>(
   alias: string,
   user: UserContext,
 ): SelectQueryBuilder<T> {
+  query.andWhere(`${alias}.companyId = :scopeCompanyId`, {
+    scopeCompanyId: user.companyId,
+  });
   if (user.accessScope === 'COMPANY_ALL') return query;
-  if (user.accessScope === 'OWN_SITE' && user.siteId)
+  if (user.accessScope === 'OWN_SITE')
     return query.andWhere(`${alias}.siteId = :scopeSiteId`, {
       scopeSiteId: user.siteId,
     });
-  if (user.accessScope === 'OWN_DEPARTMENT' && user.deptId)
-    return query.andWhere(
-      `${alias}.deptId IN (
-        WITH RECURSIVE scope_departments AS (
-          SELECT "deptId" FROM "department" WHERE "companyId" = :companyId AND "deptId" = :scopeDeptId AND "deleteYn" = 'N'
-          UNION
-          SELECT d."deptId" FROM "department" d JOIN scope_departments p ON d."parentDeptId" = p."deptId"
-          WHERE d."companyId" = :companyId AND d."deleteYn" = 'N'
-        ) SELECT "deptId" FROM scope_departments
-      )`,
-      { scopeDeptId: user.deptId },
-    );
+  if (user.accessScope === 'OWN_DEPARTMENT') {
+    if (!user.deptId)
+      throw new ForbiddenException('Document department scope is missing');
+    return query
+      .andWhere(`${alias}.siteId = :scopeSiteId`, {
+        scopeSiteId: user.siteId,
+      })
+      .andWhere(`${alias}.deptId = :scopeDeptId`, {
+        scopeDeptId: user.deptId,
+      });
+  }
   throw new ForbiddenException(
     'Document access scope or affiliation is missing',
   );

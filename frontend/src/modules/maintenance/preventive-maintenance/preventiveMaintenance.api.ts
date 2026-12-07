@@ -6,9 +6,11 @@ import { http } from '@/shared/api/http'
 export const PM_MODULE = 'PMAINT'
 
 export interface InspectionItem {
-  name: string
+  itemId?: string
+  sequence?: number
+  inspectionItem: string
   standardValue: string
-  inspectionValue: string
+  measuredValue: number | null
   unit: string
 }
 
@@ -65,7 +67,7 @@ export interface PreventiveMaintenancePayload {
   inspectorId?: string | null
   inspectionDate: string
   nextInspectionDate?: string | null
-  items?: InspectionItem[]
+  items?: Omit<InspectionItem, 'sequence'>[]
   typeCode?: string | null
   content?: string | null
   attachmentId?: string | null
@@ -79,6 +81,8 @@ export type PMListItem = Pick<
   | 'documentNo'
   | 'title'
   | 'equipmentId'
+  | 'siteId'
+  | 'typeCode'
   | 'inspectionDate'
   | 'nextInspectionDate'
   | 'result'

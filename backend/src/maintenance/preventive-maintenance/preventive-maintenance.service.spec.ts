@@ -7,6 +7,8 @@ import { PreventiveMaintenanceService } from './preventive-maintenance.service';
 import { PreventiveMaintenance } from './entities/preventive-maintenance.entity';
 import { Equipment } from '../equipment/entities/equipment.entity';
 import { UserContext } from '../../auth/types/user-context.type';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
+import { PreventiveMaintenanceItem } from './entities/preventive-maintenance-item.entity';
 
 function fixture() {
   const whereClauses: string[] = [];
@@ -82,6 +84,13 @@ function fixture() {
     find: jest.fn(async () => [master]),
     update: jest.fn(async () => ({ affected: 1 })),
   };
+  const itemRows: PreventiveMaintenanceItem[] = [];
+  const itemRepository = {
+    find: jest.fn(async () => itemRows),
+    create: jest.fn((value: PreventiveMaintenanceItem) => value),
+    save: jest.fn(async (value: PreventiveMaintenanceItem[]) => { itemRows.push(...value); return value; }),
+    delete: jest.fn(async () => { itemRows.length = 0; }),
+  };
   return {
     document,
     whereClauses,
@@ -90,7 +99,9 @@ function fixture() {
     equipment,
     service: new PreventiveMaintenanceService(
       repository as unknown as Repository<PreventiveMaintenance>,
+      itemRepository as unknown as Repository<PreventiveMaintenanceItem>,
       equipment as unknown as Repository<Equipment>,
+      new DocumentPolicyService(),
     ),
   };
 }
@@ -277,17 +288,16 @@ describe('PM inspection dates and completion', () => {
   it('stores exactly the four detail fields and supports removing all items', async () => {
     const { service } = fixture();
     const item = {
-      name: ' 압력 ',
+      inspectionItem: ' 압력 ',
       standardValue: ' 10 ',
-      inspectionValue: ' 9 ',
+      measuredValue: 9,
       unit: ' bar ',
     };
     const saved = await service.update(actor('owner'), 'test-pm', {
       items: [item],
     });
-    expect(saved.items).toEqual([
-      { name: '압력', standardValue: '10', inspectionValue: '9', unit: 'bar' },
-    ]);
+    expect(saved.items).toHaveLength(1);
+    expect(saved.items[0]).toMatchObject({ inspectionItem: '압력', standardValue: '10', measuredValue: '9', unit: 'bar' });
     expect(
       (await service.update(actor('owner'), 'test-pm', { items: [] })).items,
     ).toEqual([]);

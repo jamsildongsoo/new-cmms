@@ -101,13 +101,13 @@ export const equipmentFieldGroups: { label: string; keys: string[] }[] = [
       'typeCode',
       'location',
       'parentEquipmentId',
+      'installDate',
     ],
   },
   { label: '제조사정보', keys: ['maker', 'model', 'spec', 'serialNo'] },
   {
     label: '운영정보',
     keys: [
-      'installDate',
       'pmTargetYn',
       'permitTargetYn',
       'inspectionPeriod',

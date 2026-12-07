@@ -2,7 +2,6 @@ import { dateInput, dateValue } from '@/shared/lib/format'
 // 모듈·권한 원본: backend/src/common/constants/modules.ts (MODULES), backend/src/common/constants/permissions.ts (MODULE_ACTIONS).
 import { PRIORITIES } from './priority'
 import { DocumentAudit } from '@/shared/ui/DocumentAudit'
-import { DocumentIdField } from '@/shared/ui/DocumentIdField'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/modules/auth'
@@ -10,7 +9,6 @@ import { AttachmentManager } from '@/modules/attachments'
 import { toMessage } from '@/shared/api/errors'
 import { useUnsavedChanges } from '@/shared/hooks/useUnsavedChanges'
 import { codeName } from '@/shared/lib/codeName'
-import { printDocument } from '@/shared/lib/print'
 import type { FormMode } from '@/shared/types/form'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
@@ -30,7 +28,7 @@ import {
   type WorkRequest,
   type WorkRequestOptions,
   type WorkRequestPayload,
-} from './workRequest.api'
+} from './workOrderRequest.api'
 import { toWorkRequestDraft } from './approvalDraft'
 const empty: WorkRequestPayload = {
   documentNo: '',
@@ -125,7 +123,7 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
           : 'WRKREQ:read',
     )
   )
-    return <Navigate to="/work-request" replace />
+    return <Navigate to="/work-order-request" replace />
   const isNew = mode === 'create' && !record
   const owner = record?.createdBy === user?.userId
   const readOnly = isNew
@@ -156,7 +154,7 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
         })
       else if (isNew)
         navigate(
-          `/work-request/${encodeURIComponent(saved.workRequestId)}`,
+          `/work-order-request/${encodeURIComponent(saved.workRequestId)}`,
           {
             replace: true,
           },
@@ -181,7 +179,7 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
     setError(null)
     try {
       await deleteWorkRequest(record.workRequestId)
-      navigate('/work-request')
+      navigate('/work-order-request')
     } catch (e) {
       setError(toMessage(e))
       setSaving(false)
@@ -199,7 +197,7 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 text-lg font-semibold">
-          작업의뢰서 {record && <StatusBadge status={record.status} />}
+          작업의뢰서 {record?.workRequestId && <span className="text-sm font-medium text-slate-500">{record.workRequestId}</span>} {record && <StatusBadge status={record.status} />}
         </h1>
         <div className="page-actions">
           <Button
@@ -207,27 +205,10 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
             variant="secondary"
             disabled={saving || attachmentBusy}
             onClick={() => {
-              if (confirmLeave()) navigate('/work-request')
+              if (confirmLeave()) navigate('/work-order-request')
             }}
           >
             목록
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!record || blocked}
-            onClick={() =>
-              printDocument({
-                title: '작업의뢰서',
-                contentJson: toWorkRequestDraft({
-                  ...record!,
-                  ...form,
-                  occurredDate: dateValue(form.occurredDate),
-                }).contentJson,
-              })
-            }
-          >
-            인쇄
           </Button>
           {record?.status === 'D' &&
             owner &&
@@ -259,13 +240,18 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
         </div>
       </div>
       <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-6 min-w-0">
-          <DocumentIdField gridLayout value={record?.workRequestId} documentNo={form.documentNo}
-            onDocumentNoChange={(value) => update('documentNo', value)} disabled={disabled} readOnly={readOnly} />
-        </div>
         <Field label="의뢰명" required className="col-span-6 min-w-0">
           <Input required maxLength={200} value={form.title} disabled={disabled}
             onChange={(e) => update('title', e.target.value)} />
+        </Field>
+        <Field label="대상 설비번호" required className="col-span-3 min-w-0">
+          <Select required disabled={disabled} value={form.equipmentId} onChange={(e) => update('equipmentId', e.target.value)}>
+            <option value="">선택</option>
+            {options.equipment.map((e) => <option key={e.value} value={e.value}>{codeName(e.value, e.label)}</option>)}
+          </Select>
+        </Field>
+        <Field label="사업장" className="col-span-3 min-w-0">
+          <Input disabled value={codeName(record ? record.siteId : options.siteId, options.sites.find((r) => r.value === (record ? record.siteId : options.siteId))?.label)} />
         </Field>
       </div>
       {loading && <p className="text-xs text-slate-500">불러오는 중…</p>}
@@ -275,23 +261,13 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
         </div>
       )}
       <div className="grid grid-cols-12 gap-3">
-        <Field label="대상 설비" required className="order-1 col-span-6 min-w-0">
-          <Select
-            required
-            disabled={disabled}
-            value={form.equipmentId}
-            onChange={(e) => update('equipmentId', e.target.value)}
-          >
-            <option value="">선택</option>
-
-            {options.equipment.map((e) => (
-              <option key={e.value} value={e.value}>
-                {codeName(e.value, e.label)}
-              </option>
-            ))}
-          </Select>
+        <Field label="부서" className="col-span-3 min-w-0">
+          <Input disabled value={codeName(record ? record.deptId : options.deptId, options.departments.find((r) => r.value === (record ? record.deptId : options.deptId))?.label)} />
         </Field>
-        <Field label="발생일" required className="order-6 col-span-3 min-w-0">
+        <Field label="의뢰자" className="col-span-3 min-w-0">
+          <Input disabled value={codeName(record?.requesterId ?? user?.userId, options.users.find((r) => r.value === (record?.requesterId ?? user?.userId))?.label)} />
+        </Field>
+        <Field label="발생일" required className="col-span-3 min-w-0">
           <Input
             type="date"
             required
@@ -314,28 +290,6 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
               </option>
             ))}
           </Select>
-        </Field>
-        <Field label="의뢰자" className="order-5 col-span-3 min-w-0">
-          <Input
-            disabled
-            value={codeName(record?.requesterId ?? user?.userId,
-              options.users.find((r) => r.value === (record?.requesterId ?? user?.userId))?.label)}
-          />
-        </Field>
-        <Field label="사업장" className="order-2 col-span-3 min-w-0">
-          <Input
-            disabled
-            value={codeName(record ? record.siteId : options.siteId,
-              options.sites.find((r) => r.value === (record ? record.siteId : options.siteId))?.label)}
-          />
-        </Field>
-        <div className="order-3 col-span-3" aria-hidden="true" />
-        <Field label="부서" className="order-4 col-span-3 min-w-0">
-          <Input
-            disabled
-            value={codeName(record ? record.deptId : options.deptId,
-              options.departments.find((r) => r.value === (record ? record.deptId : options.deptId))?.label)}
-          />
         </Field>
       </div>
       <Field label="고장·이상 내용" required>

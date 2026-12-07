@@ -4,11 +4,17 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { WorkPermit } from './entities/work-permit.entity';
 import { WorkPermitController } from './work-permit.controller';
 import { WorkPermitService } from './work-permit.service';
+import { WorkPermitTemplate } from './entities/work-permit-template.entity';
+import { WorkPermitTemplateController } from './work-permit-template.controller';
+import { WorkPermitTemplateService } from './work-permit-template.service';
 
 @Module({
-  imports: [WorkPermitRequestModule, TypeOrmModule.forFeature([WorkPermit])],
-  controllers: [WorkPermitController],
-  providers: [WorkPermitService],
+  imports: [
+    WorkPermitRequestModule,
+    TypeOrmModule.forFeature([WorkPermit, WorkPermitTemplate]),
+  ],
+  controllers: [WorkPermitController, WorkPermitTemplateController],
+  providers: [WorkPermitService, WorkPermitTemplateService],
   exports: [WorkPermitService],
 })
 export class WorkPermitModule {}

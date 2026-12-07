@@ -80,7 +80,7 @@ export function BoardListPage() {
             인쇄
           </Button>
           <Button onClick={() => navigate('/boards/new')}>
-            신규 작성
+            신규
           </Button>
         </div>
       </div>
@@ -107,7 +107,7 @@ export function BoardListPage() {
         <div className="min-w-[750px]">
           <DataTable
             rows={loading || error ? [] : result.items}
-            gridTemplateColumns="minmax(200px,1fr) 120px 180px"
+            gridTemplateColumns="minmax(200px,10fr) minmax(120px,1fr) minmax(150px,1fr)"
             emptyText={
               loading
                 ? '불러오는 중…'

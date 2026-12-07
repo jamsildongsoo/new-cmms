@@ -17,9 +17,6 @@ export class PurchaseRequest extends AuditEntity {
   @Column({ type: 'varchar', length: 200 })
   title: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  typeCode: string | null;
-
   @Column({ type: 'char', length: 8, nullable: true })
   requiredDate: string | null;
 
@@ -28,6 +25,9 @@ export class PurchaseRequest extends AuditEntity {
 
   @Column({ type: 'varchar', length: 50 })
   requesterId: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  priorityCode: string | null;
 
   @Column({ type: 'char', length: 1, default: DocumentStatus.DRAFT })
   status: DocumentStatus;
@@ -41,8 +41,7 @@ export class PurchaseRequest extends AuditEntity {
   @Column({ type: 'char', length: 1, default: 'N' })
   deleteYn: string;
 
-  @Column({ type: 'varchar', length: 30, nullable: true }) siteId:
-    string | null;
+  @Column({ type: 'varchar', length: 30 }) siteId: string;
   @Column({ type: 'varchar', length: 30, nullable: true }) deptId:
     string | null;
   @Column({ type: 'char', length: 8, nullable: true }) requestDate:

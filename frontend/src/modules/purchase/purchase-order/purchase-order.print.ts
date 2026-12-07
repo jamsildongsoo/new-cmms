@@ -28,8 +28,7 @@ export function printPurchaseOrder({
     | 'note'
     | 'content'
     | 'toSiteId'
-    | 'vendorId'
-    | 'deliveryLocation',
+    | 'vendorId',
     string
   >
   items: PurchaseOrderItem[]
@@ -50,7 +49,6 @@ export function printPurchaseOrder({
       ['담당자', form.requesterId],
       ['공급처', vendorName],
       ['거래처번호', form.vendorId] as [string, string],
-      ['납품 장소', form.deliveryLocation],
       ['합계', total] as [string, string],
       ['비고', form.note],
     ],

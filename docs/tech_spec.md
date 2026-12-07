@@ -53,7 +53,7 @@ Controller는 인증·RBAC·DTO 경계, Service는 회사·scope·owner·상태�
 | 권한 배정 | companyId+roleId+permissionId |
 | 권한 정의 | 백엔드 MODULE_ACTIONS 상수, DB Permission 엔티티 없음 |
 
-- 예방점검·작업의뢰·작업오더·허가요청·작업허가·구매요청·구매발주·재고전표는 각 서비스 내부에서 회사·삭제 여부·사업장/하위 부서 조건을 구성한다. 공통 applyDocumentScope는 사용하지 않는다. 마스터·회사 단위 보고·월마감·참여자 기반 결재·게시판은 기존 조회 정책을 유지한다.
+- 예방점검·작업의뢰·작업오더·허가요청·작업허가·구매요청·구매발주·재고전표는 회사·삭제 여부와 문서 범위를 적용한다. `common/utils/document-scope.util.ts`의 `applyDocumentScope`는 회사 전체·본인 사업장·본인 부서 범위를 공통화하며, OWN_DEPARTMENT는 하위 부서 재귀 없이 정확한 회사·사업장·부서 조건을 사용한다. 기존 서비스의 인라인 범위 검사는 공통 유틸리티 적용 후 제거한다. 마스터·회사 단위 보고·월마감·참여자 기반 결재·게시판은 기존 조회 정책을 유지한다.
 - 권한 정의는 코드에서만 변경한다. GET /roles/permission-options는 상수 기반 배정 가능 권한과 moduleLabel을 반환한다. 역할 배정 변경은 해당 회사에만 적용하며 미지원 권한 입력은 거부한다. 매핑 교체는 역할 행 잠금과 트랜잭션으로 처리한다.
 - 현재 단일 DataSource와 DB를 사용하며 PostgreSQL RLS나 고객별 DB 라우팅은 적용하지 않는다. 회사 조건은 애플리케이션에서 강제하고 DB 관리자 접근까지 격리하는 보장은 아니다.
 - 고객별 DB 배포는 고객별 백엔드·DB 계정·JWT 비밀키·업로드 루트·백업을 분리하는 방식이 현재 구조와 맞는다. DB가 달라도 JWT 비밀키를 공유하면 동일 회사/사용자 ID 토큰을 재사용할 위험이 있다.
@@ -101,8 +101,8 @@ MODULES는 backend/src/common/constants/modules.ts에 고정 모듈 코드와 �
 
 | 영역 | 주요 Entity·구조 |
 |---|---|
-| 설비·PM | Equipment, PreventiveMaintenance(점검 상세 JSONB) |
-| 작업의뢰·WO | WorkRequest, WorkOrder(공수·자재·비용 JSONB) |
+| 설비·PM | Equipment, PreventiveMaintenance, PreventiveMaintenanceItem |
+| 작업의뢰·WO | WorkRequest, WorkOrder, WorkOrderItem |
 | 허가 | WorkPermitRequest, WorkPermit(data·sections·필수서류 연결 JSONB) |
 | 구매 | PurchaseRequest/PurchaseRequestItem, PurchaseOrder/PurchaseOrderItem, Vendor |
 | 결재 | Approval(Tiptap JSONB), ApprovalStep |
@@ -138,7 +138,7 @@ MODULES는 backend/src/common/constants/modules.ts에 고정 모듈 코드와 �
 - POST /inventory-document에는 read+create, confirm/cancel에는 read+update가 필요하다. 원문 조회는 사업장 범위를 따르고, 타 사업장 담당자는 자기 사업장 W 입고로 처리한다. 회사 내 수령 창고 지정은 출고 권한에 포함한다. 사용자별 창고 범위는 추가하지 않는다.
 - GET /inventory-document/purchase-order/:id는 구매입고 전용 원문 API다. 제목·입고 사업장 siteId·전체 품목만 반환하며, 범용 reference/:module/:id와 별도 incoming API는 제거했다. 수령 대기는 일반 목록에서 type=IN/status=W로 조회한다.
 - 구매입고 원본은 PURORD만 허용하고 COMPANY_ALL은 회사 전체, 나머지는 원본 toSiteId 기준으로 참조한다. 회사 잠금 안에서 같은 회사 유효 C 입고를 검사하므로 분할·중복 입고는 없다. 추가 유일 인덱스는 만들지 않는다.
-- StockQueryService는 창고 현재고와 사업장 합계를 반환하고 수불은 C 헤더/품목에서 확정순번으로 조회한다. 기간 보고서는 전기일 기준 기초·증감·기말을 산출한다. ledger/valuation/transit/monthly 테이블의 Entity와 실행 의존성을 제거했다. 기존 DB 실물의 잔여 테이블 삭제는 별도 작업이다.
+- StockQueryService는 창고 현재고와 사업장 합계를 반환하고 수불은 C 헤더/품목에서 확정순번으로 조회한다. 재고 보고서는 현재고·확정 입출고 내역·월 단위 수불부로 구분한다. 현재고는 창고별 상세와 사업장별 합계를 별도 탭으로 제공하고, 수불부는 전기일 기준 기초·입고·출고·조정·기말을 산출한다. 세 보고서의 조회 권한은 `STOCK:read`로 통일하며, `OWN_DEPARTMENT`도 `siteId`만 적용한다. `ledger/valuation/transit/monthly` 테이블의 Entity와 실행 의존성은 두지 않고 확정 전표와 `stock_balance`에서 계산한다. 기존 DB 실물의 잔여 테이블 삭제는 별도 작업이다.
 - 월 Open/Close는 잠금만 수행한다. summaryDirty·수불 재생성은 제거한다. 전월 마감 순서와 후속 마감월 소급 보호는 유지한다. 대기 입고는 월 마감을 막지 않는다.
 - 수량 입력 2자리·DB 6자리, 단가·금액 정수, 내부 BigInt 계산을 유지한다. 조정은 signed quantity/amount이며 수량 0·금액 잔액을 허용한다. 표시 평균단가는 조회에서 계산하며 수량 0이면 null이다.
 - 전환 대상 기존 재고 데이터가 없다는 전제로 자동 데이터 이관은 제공하지 않는다. 제거한 Entity의 기존 테이블은 자동 삭제한다고 가정하지 않는다.
@@ -215,7 +215,6 @@ Nginx는 `/api` 요청을 `http://backend:3000`으로 전달한다. NestJS는 Co
 | purchase_order | PURORD | PURCHASE_ORDER | 구매발주서 |
 | inventory_document | INVDOC | INVENTORY_DOCUMENT | 재고처리 |
 | stock_status | STOCK | STOCK_STATUS | 재고 현황 |
-| stock_ledger | LEDGER | STOCK_LEDGER | 수불장 |
 | monthly_closing | MCLOSE | MONTHLY_CLOSING | 월 마감 |
 | approval | APPROV | APPROVAL | 결재문서 |
 
@@ -237,7 +236,7 @@ Nginx는 `/api` 요청을 `http://backend:3000`으로 전달한다. NestJS는 Co
 
 UNIT 내부 항목은 회사별 공통코드 관리에서 등록한다. 단위 환산은 하지 않는다. 자재 기본단위·작업 투입자재 단위·예방점검 상세 단위는 동일 UNIT 그룹을 조회한다. 구매·재고의 자재 단위는 기존처럼 자재 기본단위를 따른다. 이미 저장된 값이 선택 목록에 없으면 기존 값을 표시·보존한다.
 
-PRIORITY는 프런트 work-request/priority.ts의 상·중·하 고정 참고값이다. 입력·목록·검색이 같은 옵션을 사용하고, 백엔드는 문자열 저장·검색만 하며 공통코드 목록 조회·허용값 검증을 하지 않는다. CURRENCY는 KRW 고정을 유지한다. 고장코드 그룹 재설계는 이번 변경에서 제외한다.
+PRIORITY는 프런트 work-order-request/priority.ts의 상·중·하 고정 참고값이다. 입력·목록·검색이 같은 옵션을 사용하고, 백엔드는 문자열 저장·검색만 하며 공통코드 목록 조회·허용값 검증을 하지 않는다. CURRENCY는 KRW 고정을 유지한다. 고장코드 그룹 재설계는 이번 변경에서 제외한다.
 
 ### 채번·저장
 
@@ -301,25 +300,25 @@ GET /api/approvals/boxes/:box는 ApprovalQueryDto의 page·limit·search·search
 
 ### 작업의뢰·작업오더 목록·참조 계약
 
-두 목록은 page·limit·search로 공통 서버 페이지네이션(기본 20건·최대 100건)을 사용한다. 회사·삭제·사업장/부서 범위 안에서 시스템 문서번호·관리번호·제목·설비번호를 OR 부분 검색하고 %·_·역슬래시는 일반 문자로 처리한다. 기존 상태·긴급도·기간·계획/실적 검색 필터는 제거하고 구분·상태·긴급도 등의 목록 표시는 유지한다. 문서번호와 관리번호는 각각 별도 열에 표시한다. 작성일시와 시스템 문서번호 내림차순으로 정렬하고 요약 응답에서 본문·비고·공수/자재/비용 배열을 제외한다. 작업오더 총비용은 조회한 페이지의 저장 상세에서 계산해 반환하며 합계를 별도 저장하지 않는다. 목록 인쇄는 현재 페이지를 대상으로 한다. 계획 선택·관련 문서 조회는 별도 API로 유지한다.
+두 목록은 page·limit·search로 공통 서버 페이지네이션(기본 20건·최대 100건)을 사용한다. 회사·삭제·사업장/부서 범위는 `DocumentPolicyService.applyDocumentScope`를 사용하고, 시스템 문서번호·관리번호·제목·설비번호를 OR 부분 검색한다. %·_·역슬래시는 일반 문자로 처리한다. 문서번호와 관리번호는 각각 별도 열에 표시한다. 작성일시와 시스템 문서번호 내림차순으로 정렬하고 요약 응답에서 본문·비고·상세 배열을 제외한다. 작업오더 목록은 계획 `cost/labor`와 결과 close 여부를 별도 표시한다. 목록 인쇄는 현재 페이지를 대상으로 한다. 계획 선택·관련 문서 조회는 별도 API로 유지한다.
 
-실적은 완결(C)된 계획만 참조한다. 서버 선택 목록·실적 생성·참조 변경·상신 시 검증과 프런트 복사에서 같은 기준을 적용한다. 계획 하나에 여러 실적, 원문 없는 단독 문서 작성은 유지한다. 작업의뢰 초기 문서 조회는 사용자 인증 정보 재조회와 분리하여 동일 문서의 미저장 입력을 덮어쓰지 않는다.
+작업오더는 작업의뢰를 선택적으로 참조하며, 참조문서 번호는 사용자가 입력하고 서버가 문서명·존재 여부를 확인한다. 별도의 PLAN/ACTUAL 문서를 만들지 않고 같은 작업오더에서 계획과 실적을 관리한다. 계획 상태가 C가 되면 별도 `work_order_result`에 실적 `content`, 첨부, 합계 `cost/labor`를 임시 저장하고 `closeYn`으로 종결한다. 결과 저장은 부모 작업오더에 `DocumentPolicyService.applyDocumentScope`와 `assertConfirmed`를 적용하며 결과 owner는 검사하지 않는다. 담당자 필드는 `plannerId`이며 시스템 자동 지정하지 않는다.
 
 ### 예방점검 입력·목록 계약
 
 신규 점검일은 프런트에서 한국 날짜 기준 오늘로 제안하고 사용자가 변경할 수 있다. 저장 시 점검일은 필수이며 백엔드가 실제 날짜를 검사한다. 부분 수정은 점검일을 생략할 수 있으나 null·빈 값으로 지울 수 없고, 점검일이 없는 과거 문서는 상신을 차단한다. 기존 DB의 과거 날짜 값은 자동 보정하지 않는다. 설비번호·점검 유형 DTO는 기존 varchar 50자에 맞춘다.
 
-예방점검 화면의 점검 주기·단위는 선택한 설비 마스터 값을 읽기 전용으로 표시하며 PM 입력·저장 필드로 추가하지 않는다. 고정 주기 단위는 기존 프런트 equipmentForm.ts의 일(DAY)·주(WEEK)·월(MONTH)·년(YEAR) 선택값을 사용하고 별도 상수 파일을 추가하지 않는다. 다음 점검일 제안·사용자 보정 및 완결 시 저장 날짜 반영 정책은 유지한다. 측정 항목의 UNIT 공통코드와 구분한다.
+예방점검 화면의 점검 주기·단위는 선택한 설비 마스터 값을 읽기 전용으로 표시하며 PM 입력·저장 필드로 추가하지 않는다. 상세 점검항목은 `preventive_maintenance_item`으로 관리하고 PK는 `companyId + pmId + itemId`로 한다. 항목·기준값·측정값·단위를 저장하며 createdAt/updatedAt은 항목에 두지 않고 헤더 감사필드만 사용한다. 화면에서 항목 추가·삭제·순서 변경을 제공하고 저장 시 itemId를 생성·보존한다. 고정 주기 단위는 기존 프런트 equipmentForm.ts의 일(DAY)·주(WEEK)·월(MONTH)·년(YEAR) 선택값을 사용하고 별도 상수 파일을 추가하지 않는다. 다음 점검일 제안·사용자 보정 및 완결 시 저장 날짜 반영 정책은 유지한다. 측정 항목의 UNIT 공통코드와 구분한다.
 
 GET /api/preventive-maintenance는 page·limit·search로 서버 페이지네이션을 수행한다. 기본 20건·최대 100건이며 회사·삭제·사업장/부서 조건 뒤에 문서번호·관리번호·제목·설비번호 통합 검색을 적용한다. %·_·역슬래시는 일반 문자로 검색하고 작성일시·문서번호 내림차순으로 정렬한다. 상태·판정·점검일 검색 필터는 제공하지 않는다. items·total·page·limit를 반환하며 목록 요약에서 본문·점검 상세 JSON을 제외하고, 단건 조회는 기존 구조를 유지한다. 목록 인쇄는 현재 페이지를 대상으로 표시한다.
 
 ## 13. 업무 문서 조회 조건 관리
 
-조회 정책은 해당 업무 서비스가 소유한다. 같은 모듈의 목록·단건·변경 대상 조회는 내부 조회 함수를 재사용하고, 검색·상태·ID 조건은 andWhere로 추가한다. 별도 공통 범위 함수나 범용 Repository를 두지 않는다. 트랜잭션에서 사용하던 EntityManager는 유지한다.
+일반 업무문서의 범위·상태·작성자 원자 검사는 `common/policy/DocumentPolicyService`가 제공한다. 같은 모듈의 목록·단건·변경 대상 조회는 해당 Service의 scope 적용 내부 조회 함수를 재사용하고, 검색·상태·ID 조건은 andWhere로 추가한다. 모듈별 editable 조합과 업무 규칙은 각 업무 Service가 소유하며 범용 `assertEditable`은 두지 않는다. 트랜잭션에서 사용하던 EntityManager는 유지한다.
 
 ### 대상과 제외 범위
 
-대상은 예방점검, 작업의뢰, 작업오더, 허가요청, 작업허가, 구매요청, 구매발주, 재고전표 8개다. 회사 전체/사업장/하위 부서 범위를 각 서비스 내부에서 판단한다. 관련 작업오더 조회도 작업의뢰 서비스 안에 명시한다.
+대상은 예방점검, 작업의뢰, 작업오더, 허가요청, 작업허가, 구매요청, 구매발주, 재고전표 8개다. 회사 전체/사업장/부서 범위는 `applyDocumentScope`를 사용하며 하위 부서 재귀는 적용하지 않는다. 관련 작업오더 조회도 작업의뢰 서비스 안에 명시한다.
 
 설비는 회사 및 허용 사업장 기준으로 관리한다. 자재 등 다른 마스터와 조직·사용자·권한·공통코드는 회사 기준이다. 재고 보고서는 회사+허용 사업장 범위를 적용하고 월 잠금은 회사 단위다. 결재·게시판·첨부는 각 모듈의 참여자·작성자·회사 정책을 따른다. 모든 회사별 데이터는 인증된 companyId 조건을 필수로 사용한다. 공통 시스템 정의는 DB 대신 코드 상수에서 제공한다.
 
@@ -331,7 +330,7 @@ GET /api/preventive-maintenance는 page·limit·search로 서버 페이지네이
 
 ### 입력과 감사 필드
 
-회사별 선택 목록으로 제공한 부서·사용자 등은 저장 시 단순 존재 여부 재검증을 추가하지 않는다. 범위 제한 사용자가 선택한 문서 담당 부서가 허용된 하위 부서인지는 문서 접근 정책으로 판단한다.
+회사별 선택 목록으로 제공한 부서·사용자 등은 저장 시 단순 존재 여부 재검증을 추가하지 않는다. 문서 조회 범위는 회사·사업장·부서의 정확한 일치 조건으로 판단하며 하위 부서 재귀를 사용하지 않는다.
 
 선택 목록은 활성 항목을 제공한다. 다만 삭제된 소속이라도 로그인 사용자에게 남아 있는 값은 신규 화면의 기본값으로 유지한다. 기존 문서의 소속값도 유지하며, 목록에 없다는 이유로 초기화하거나 다른 값으로 교체하지 않는다. 이러한 값 보존과 문서 접근 범위 판정은 구분하고, 활성 부서 트리에 따른 기존 범위 정책은 변경하지 않는다.
 
@@ -341,7 +340,7 @@ GET /api/preventive-maintenance는 page·limit·search로 서버 페이지네이
 
 backend/src/maintenance/preventive-maintenance와 frontend/src/modules/maintenance/preventive-maintenance는 API의 deptId/deptName을 함께 관리한다. 기존 inspectionDeptId/inspectionDeptName은 deptId/deptName으로 이름을 바꿨다. 별도 담당 부서를 중복 저장하지 않는다. 화면 표시명은 점검부서다.
 
-siteId는 작성 시 로그인 사용자의 사업장을 저장하며 API 입력으로 변경하지 않는다. deptId는 선택한 점검부서를 저장하고 부서 범위에도 사용한다. 값이 생략되면 로그인 부서를 기본값으로 사용한다. 목록·상세·수정·삭제·상신 원문 검사는 문서 범위를 적용한다. 내부 결재 결과 동기화는 회사+문서 ID로 처리한다.
+siteId는 작성 시 로그인 사용자의 사업장을 저장하며 API 입력으로 변경하지 않는다. 업무문서의 siteId는 필수 컬럼이며, 사용자 화면에서도 필수 입력·소속값으로 관리한다. User 엔티티의 siteId만 초기 회사 전체 관리자 계정을 위해 nullable 예외를 유지한다. deptId는 선택한 점검부서를 저장하고 부서 범위에도 사용한다. 값이 생략되면 로그인 부서를 기본값으로 사용한다. 목록·상세·수정·삭제·상신 원문 검사는 문서 범위를 적용한다. 내부 결재 결과 동기화는 회사+문서 ID로 처리한다.
 
 모든 모듈의 표시용 기준정보 조회도 회사 조건과 deleteYn=N을 적용한다. 삭제된 부서·사용자·거래처의 이름을 표시하기 위한 예외 조회나 기존 옵션 보완은 제공하지 않는다. 기존 ID와 문서 자체에 저장된 내용은 유지하며, 기준정보가 복구되면 일반 조회로 다시 이름을 표시한다. 부서 트리의 활성 노드 기준은 기존 정책을 유지한다.
 
@@ -359,7 +358,7 @@ siteId는 작성 시 로그인 사용자의 사업장을 저장하며 API 입력
 
 - 재고는 신규 수동 이동입고·수령 창고 재선택 분기를 제거했다. 구매입고만 원문 선택으로 생성하고 타창고 입고는 서버가 생성한 W 전표를 확정한다. /inventory-document/:id 상세는 유지하며 옛 목록·신규 화면 리다이렉트는 제거했다.
 - 구매요청/발주의 공용 처리 시절 블록·별칭과 요청 단가 검사 중복을 제거했다. 구매요청은 DTO 경계에서 금액 필드를 거부한다. 거래처·품목 snapshot과 기존 값 보존 정책은 유지한다.
-- 보전 화면은 현재 API가 필수로 제공하는 공수·자재·경비·선택목록 배열을 사용하고 구버전 응답 대체 분기를 제거했다. 서버의 날짜·작성자·회사 범위·결재 상태 검사는 유지한다.
+- 보전 화면은 예방점검·작업오더 상세 item API를 사용한다. 작업오더의 공수·자재·비용 화면 입력은 제공하지 않으며 서버의 날짜·작성자·회사 범위·결재 상태 검사는 유지한다.
 - 공통코드는 실제 삭제 모델에 맞춰 내부 조회 명칭을 정리했다. 미사용 CODE_GROUP_LIST/isModuleCode/재고 타입 별칭과 전체 Controller 권한 조사 도우미는 제거했다. MODULE_ACTIONS를 실제 권한 원본으로 사용하며 런타임·부트스트랩에서 Controller를 조사하지 않는다.
 - 결재 처리 순서·참조 원문 동기화·첨부 연결·게시글/댓글 작성자·부모 행 잠금은 현재 기능이므로 유지한다. 화면과 홈·사이드바는 menuGroups 정의를 직접 공유한다.
 
@@ -724,10 +723,9 @@ InventoryControl은 transactions/entities에서 InventoryModule에 등록한다.
 | `equipmentId` | string | { type: 'varchar', length: 50 } |
 | `inspectionDate` | string \| null | { type: 'char', length: 8, nullable: true } |
 | `nextInspectionDate` | string \| null | { type: 'char', length: 8, nullable: true } |
-| `items` | InspectionItem[] | { type: 'jsonb', default: () => "'[]'::jsonb" } |
 | `typeCode` | string \| null | { type: 'varchar', length: 50, nullable: true } |
 | `result` | 'OK' \| 'NOK' \| null | { type: 'varchar', length: 3, nullable: true } |
-| `siteId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
+| `siteId` | string | { type: 'varchar', length: 30 } |
 | `deptId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
 | `inspectorId` | string \| null | { type: 'varchar', length: 50, nullable: true } |
 | `content` | string \| null | { type: 'text', nullable: true } |
@@ -749,18 +747,15 @@ InventoryControl은 transactions/entities에서 InventoryModule에 등록한다.
 | `workOrderId` | string | PK; { type: 'varchar', length: 50 } |
 | `documentNo` | string | { type: 'varchar', length: 50 } |
 | `title` | string | { type: 'varchar', length: 200 } |
-| `orderKind` | OrderKind | { type: 'varchar', length: 10 } |
 | `refModule` | string \| null | { type: 'varchar', length: 50, nullable: true } |
 | `refId` | string \| null | { type: 'varchar', length: 50, nullable: true } |
-| `siteId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
+| `siteId` | string | { type: 'varchar', length: 30 } |
 | `deptId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
 | `equipmentId` | string | { type: 'varchar', length: 50 } |
 | `workDate` | string | { type: 'char', length: 8 } |
 | `typeCode` | string \| null | { type: 'varchar', length: 50, nullable: true } |
 | `content` | string \| null | { type: 'text', nullable: true } |
-| `laborItems` | LaborItem[] | { type: 'jsonb', default: () => "'[]'::jsonb" } |
-| `materials` | MaterialItem[] | { type: 'jsonb', default: () => "'[]'::jsonb" } |
-| `costItems` | CostItem[] | { type: 'jsonb', default: () => "'[]'::jsonb" } |
+| `closeYn` | string | { type: 'char', length: 1, default: 'N' } |
 | `requesterId` | string | { type: 'varchar', length: 50 } |
 | `status` | DocumentStatus | { type: 'char', length: 1, default: DocumentStatus.DRAFT } |
 | `attachmentId` | string \| null | { type: 'varchar', length: 50, nullable: true } |
@@ -780,7 +775,7 @@ InventoryControl은 transactions/entities에서 InventoryModule에 등록한다.
 | `documentNo` | string | { type: 'varchar', length: 50 } |
 | `data` | PermitDataDto | { type: 'jsonb' } |
 | `attachmentId` | string \| null | { type: 'varchar', length: 50, nullable: true } |
-| `siteId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
+| `siteId` | string | { type: 'varchar', length: 30 } |
 | `deptId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
 | `status` | string | { type: 'char', length: 1, default: 'D' } |
 | `deleteYn` | string | { type: 'char', length: 1, default: 'N' } |
@@ -805,7 +800,7 @@ InventoryControl은 transactions/entities에서 InventoryModule에 등록한다.
 | `approverId` | string | { type: 'varchar', length: 50 } |
 | `attachmentId` | string \| null | { type: 'varchar', length: 50, nullable: true } |
 | `documentFiles` | DocumentFileDto[] | { type: 'jsonb', default: () => "'[]'::jsonb" } |
-| `siteId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
+| `siteId` | string | { type: 'varchar', length: 30 } |
 | `deptId` | string \| null | { type: 'varchar', length: 30, nullable: true } |
 | `status` | DocumentStatus | { type: 'char', length: 1, default: 'D' } |
 | `approvalId` | string \| null | { type: 'varchar', length: 50, nullable: true } |
@@ -813,7 +808,7 @@ InventoryControl은 transactions/entities에서 InventoryModule에 등록한다.
 
 ### WorkRequest / work_request
 
-소스: [backend/src/maintenance/work-request/entities/work-request.entity.ts](../backend/src/maintenance/work-request/entities/work-request.entity.ts)
+소스: [backend/src/maintenance/work-order-request/entities/work-order-request.entity.ts](../backend/src/maintenance/work-order-request/entities/work-order-request.entity.ts)
 
 공통 감사필드 `createdBy`, `createdAt`, `updatedBy`, `updatedAt`을 상속한다.
 

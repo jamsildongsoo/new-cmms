@@ -12,4 +12,22 @@ export const stockApi = {
         { params },
       )
     ).data,
+  ledger: async (params: Record<string, string>) =>
+    (await http.get<{
+      inventoryDocumentId: string
+      postingDate: string
+      siteId: string
+      warehouseId: string
+      type: string
+      kind: string | null
+      materialId: string
+      quantityChange: string
+      amountChange: string
+      balanceQuantity: string
+      balanceAmount: string
+    }[]>('/stock-ledger', { params })).data,
+  monthly: async (month: string) =>
+    (await http.get<{ warehouses: Record<string, string>[]; nextMonth: string }>(
+      '/stock-ledger/monthly', { params: { month } },
+    )).data,
 }

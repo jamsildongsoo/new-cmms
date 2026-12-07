@@ -19,6 +19,7 @@ import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import { Textarea } from '@/shared/ui/Textarea'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
+import { PRIORITIES } from '@/shared/constants/priorities'
 import {
   purchaseRequestApi,
   purchaseRequestBase as base,
@@ -34,13 +35,13 @@ const emptyOptions: PurchaseRequestOptions = {
   sites: [],
   departments: [],
   users: [],
-  types: [],
 }
-export function PurchaseRequestForm() {
+type PurchaseFormMode = 'create' | 'edit' | 'view'
+export function PurchaseRequestForm({ mode }: { mode: PurchaseFormMode }) {
   const { id } = useParams()
-  return <PurchaseRequestEditor key={`request:${id ?? ''}`} id={id} />
+  return <PurchaseRequestEditor key={`${mode}:${id ?? ''}`} id={id} mode={mode} />
 }
-function PurchaseRequestEditor({ id }: { id?: string }) {
+function PurchaseRequestEditor({ id, mode }: { id?: string; mode: PurchaseFormMode }) {
   const { numericPrecision } = useMetadata()
   const { user, hasPermission } = useAuth(),
     navigate = useNavigate(),
@@ -55,7 +56,7 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
     siteId: user?.siteId ?? '',
     deptId: user?.deptId ?? '',
     requesterId: user?.userId ?? '',
-    typeCode: '',
+    priorityCode: '',
     content: '',
     note: '',
   })
@@ -88,7 +89,7 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
             siteId: row.siteId ?? '',
             deptId: row.deptId ?? '',
             requesterId: row.requesterId,
-            typeCode: row.typeCode ?? '',
+            priorityCode: row.priorityCode ?? '',
             content: row.content ?? '',
             note: row.note ?? '',
           }
@@ -111,13 +112,13 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
       active = false
     }
   }, [id]) // Initial form is scoped to the keyed editor.
-  const readOnly = id
+  const readOnly = mode === 'view' || (id
       ? !(
           record?.status === 'D' &&
           record.createdBy === user?.userId &&
           hasPermission(`${module}:update`)
         )
-      : !hasPermission(`${module}:create`),
+      : !hasPermission(`${module}:create`)),
     blocked = !ready || busy || saving,
     disabled = readOnly || blocked
   const change = (key: keyof typeof form, value: string) =>
@@ -177,7 +178,7 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
       setSaving(false)
     }
   }
-  if (!hasPermission(`${module}:${id ? 'read' : 'create'}`))
+  if (!hasPermission(`${module}:${mode === 'create' ? 'create' : 'read'}`))
     return <Navigate to={base} replace />
   return (
     <form
@@ -187,11 +188,12 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
         e.preventDefault()
         void save(false)
       }}
-      className="document-form space-y-3 rounded-lg border border-slate-200 bg-white p-4 md:p-5"
+      className="document-form space-y-4 rounded-lg border border-slate-200 bg-white p-4 md:p-5"
     >
       <div className="flex flex-wrap justify-between gap-2">
-        <h1 className="text-lg font-semibold">
-          {purchaseRequestLabel}{' '}
+        <h1 className="flex items-center gap-2 text-lg font-semibold">
+          {purchaseRequestLabel}
+          {record?.requestId && <span className="text-sm font-medium text-slate-500">{record.requestId}</span>}
           {record && <StatusBadge status={record.status} />}
         </h1>
         <div className="page-actions">
@@ -205,6 +207,9 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
           >
             목록
           </Button>
+          {mode === 'view' && record?.status === 'D' && record.createdBy === user?.userId && hasPermission(`${module}:update`) && (
+            <Button type="button" onClick={() => navigate(`${base}/${record.requestId}/edit`)}>수정</Button>
+          )}
           <Button
             type="button"
             variant="secondary"
@@ -261,7 +266,7 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
           {error}
         </p>
       )}
-      {!ready && <p>불러오는 중…</p>}
+      {!ready && <p className="text-xs text-slate-500">불러오는 중…</p>}
       <div className="grid grid-cols-12 gap-3">
         {(
           [
@@ -284,7 +289,7 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
             ['siteId', '사업장', options.sites],
             ['deptId', '부서', options.departments],
             ['requesterId', '담당자', options.users],
-            ['typeCode', '유형', options.types],
+            ['priorityCode', '긴급도', PRIORITIES],
           ] as const
         ).map(([key, label, choices]) => (
           <Field key={key} label={label} className={`col-span-3 min-w-0 ${key === 'siteId' ? 'order-1' : key === 'deptId' ? 'order-2' : key === 'requesterId' ? 'order-3' : 'order-4'}`}>
@@ -338,7 +343,7 @@ function PurchaseRequestEditor({ id }: { id?: string }) {
         onError={setError}
         onAttachmentIdChange={setAttachmentId}
       />
-      {record && <LinkedPurchaseOrders requestId={record.requestId} />}
+      {record && <LinkedPurchaseOrders requestId={record.requestId} canCreate={record.status === 'C' && hasPermission('PURORD:create')} />}
       {record && <DocumentAudit record={record} />}
     </form>
   )

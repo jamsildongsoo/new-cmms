@@ -20,7 +20,6 @@ export interface PurchaseOrderRecord extends PurchaseDocumentFields {
   refId: string | null
   vendorId: string | null
   vendor: Vendor | null
-  deliveryLocation: string | null
   currency: string
   items: PurchaseOrderItem[]
 }
@@ -49,7 +48,6 @@ export interface PurchaseOrderSave {
   orderDate?: string | null
   expectedDeliveryDate?: string | null
   vendorId?: string | null
-  deliveryLocation?: string | null
   refModule?: string | null
   refId?: string | null
   items: {

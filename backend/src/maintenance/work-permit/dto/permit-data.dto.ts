@@ -13,6 +13,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsObject,
 } from 'class-validator';
 import { PERMIT_NAMES } from '../permit-template';
 // API 계약: frontend/src/modules/maintenance/work-permit/permit.api.ts의 PermitData와 함께 수정한다.
@@ -38,14 +39,11 @@ export class PermitSectionDto {
   @IsString() @MaxLength(60) specialRequirements: string;
   @IsString() @MaxLength(60) safetyReviewOpinion: string;
 }
-export class DocumentFileDto {
-  @IsString() requirementId: string;
-  @IsString() @MaxLength(50) attachmentId: string;
-  @IsInt() @Min(1) itemNo: number;
-}
 export class SaveWorkPermitDto {
   @IsOptional() @IsString() @MaxLength(50) documentNo?: string;
   @IsDefined() @ValidateNested() @Type(() => PermitDataDto) data: PermitDataDto;
+  @IsOptional() @IsObject() formData?: Record<string, unknown>;
+  @IsOptional() @IsObject() formTemplate?: Record<string, unknown>;
   @IsOptional() @IsIn([ModuleCode.PERREQ]) refModule?: string | null;
   @IsOptional() @IsString() @MaxLength(50) refId?: string | null;
   @IsArray()
@@ -58,8 +56,4 @@ export class SaveWorkPermitDto {
   @IsString() @IsNotEmpty() @MaxLength(50) issuerId: string;
   @IsString() @IsNotEmpty() @MaxLength(50) approverId: string;
   @IsOptional() @IsString() @MaxLength(50) attachmentId?: string | null;
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => DocumentFileDto)
-  documentFiles: DocumentFileDto[];
 }

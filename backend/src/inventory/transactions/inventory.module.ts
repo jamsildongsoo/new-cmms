@@ -6,6 +6,7 @@ import { InventoryControl } from './entities/inventory-control.entity';
 import { StockModule } from '../stock/stock.module';
 import { InventoryService } from './inventory.service';
 import { InventoryController } from './inventory.controller';
+import { DocumentPolicyModule } from '../../common/policy/document-policy.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -14,6 +15,7 @@ import { InventoryController } from './inventory.controller';
       InventoryControl,
     ]),
     StockModule,
+    DocumentPolicyModule,
   ],
   controllers: [InventoryController],
   providers: [InventoryService],

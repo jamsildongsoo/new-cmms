@@ -7,7 +7,7 @@ import { LinkedPurchaseOrders } from './LinkedPurchaseOrders'
 import { DocumentAudit } from '@/shared/ui/DocumentAudit'
 import { DocumentIdField } from '@/shared/ui/DocumentIdField'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/modules/auth'
 import { AttachmentManager } from '@/modules/attachments'
 import { toMessage } from '@/shared/api/errors'
@@ -39,11 +39,14 @@ const emptyOptions: PurchaseOrderOptions = {
   requests: [],
   vendors: [],
 }
-export function PurchaseOrderForm() {
+type PurchaseFormMode = 'create' | 'edit' | 'view'
+export function PurchaseOrderForm({ mode }: { mode: PurchaseFormMode }) {
   const { id } = useParams()
-  return <PurchaseOrderEditor key={`order:${id ?? ''}`} id={id} />
+  const [params] = useSearchParams()
+  const requestId = params.get('requestId') ?? ''
+  return <PurchaseOrderEditor key={`${mode}:${id ?? ''}:${requestId}`} id={id} mode={mode} initialRequestId={requestId} />
 }
-function PurchaseOrderEditor({ id }: { id?: string }) {
+function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode: PurchaseFormMode; initialRequestId: string }) {
   const { numericPrecision } = useMetadata()
   const { user, hasPermission } = useAuth(),
     navigate = useNavigate(),
@@ -63,7 +66,6 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
     note: '',
     vendorId: '',
     toSiteId: user?.siteId ?? '',
-    deliveryLocation: '',
   })
   const [items, setItems] = useState<PurchaseOrderItem[]>([]),
     [refId, setRefId] = useState(''),
@@ -83,7 +85,7 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
       purchaseOrderApi.options(),
       id ? purchaseOrderApi.get(id) : Promise.resolve(null),
     ])
-      .then(([opt, row]) => {
+      .then(async ([opt, row]) => {
         if (!active) return
         setOptions(opt)
         if (row) {
@@ -100,7 +102,6 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
             note: row.note ?? '',
             vendorId: row.vendorId ?? '',
             toSiteId: row.toSiteId,
-            deliveryLocation: row.deliveryLocation ?? '',
           }
           setForm(loaded)
           setItems(row.items)
@@ -115,6 +116,19 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
               attachmentId: row.attachmentId,
             }),
           )
+        } else if (initialRequestId) {
+          const source = await purchaseOrderApi.preview(initialRequestId)
+          if (!active) return
+          setRefId(initialRequestId)
+          setForm((current) => ({
+            ...current,
+            title: source.title,
+            content: source.content ?? '',
+            note: source.note ?? '',
+            dueDate: dateInput(source.expectedDeliveryDate),
+          }))
+          setItems(source.items)
+          setBaseline(initialState.current)
         } else setBaseline(initialState.current)
         setReady(true)
       })
@@ -122,14 +136,14 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
     return () => {
       active = false
     }
-  }, [id]) // Initial form is scoped to the keyed editor.
-  const readOnly = id
+  }, [id, initialRequestId]) // Initial form is scoped to the keyed editor.
+  const readOnly = mode === 'view' || (id
       ? !(
           record?.status === 'D' &&
           record.createdBy === user?.userId &&
           hasPermission(`${module}:update`)
         )
-      : !hasPermission(`${module}:create`),
+      : !hasPermission(`${module}:create`)),
     blocked = !ready || busy || saving,
     disabled = readOnly || blocked
   const change = (key: keyof typeof form, value: string) =>
@@ -230,7 +244,7 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
       setSaving(false)
     }
   }
-  if (!hasPermission(`${module}:${id ? 'read' : 'create'}`))
+  if (!hasPermission(`${module}:${mode === 'create' ? 'create' : 'read'}`))
     return <Navigate to={base} replace />
   const total = items
     .reduce(
@@ -268,6 +282,9 @@ function PurchaseOrderEditor({ id }: { id?: string }) {
           >
             목록
           </Button>
+          {mode === 'view' && record?.status === 'D' && record.createdBy === user?.userId && hasPermission(`${module}:update`) && (
+            <Button type="button" onClick={() => navigate(`${base}/${record.orderId}/edit`)}>수정</Button>
+          )}
           <Button
             type="button"
             variant="secondary"

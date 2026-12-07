@@ -1,4 +1,4 @@
-import { applyDocumentScope } from '../../common/utils/document-scope.util';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { SearchPermitDto } from '../work-permit/dto/search-permit.dto';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -6,6 +6,7 @@ import { DocumentStatus } from '../../common/constants/document-status';
 import type { EntityManager } from 'typeorm';
 /** 허가요청은 작성자 초안에서 신청 완료로 확정하며 전자결재와 분리한다. */
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -15,10 +16,7 @@ import { Repository } from 'typeorm';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Department } from '../../organization/departments/entities/department.entity';
 import { UserContext } from '../../auth/types/user-context.type';
-import {
-  permitOwner,
-  validatePermitData,
-} from '../work-permit/permit-validation';
+import { validatePermitData } from '../work-permit/permit-validation';
 import { WorkPermitRequest } from './entities/work-permit-request.entity';
 import {
   CreatePermitRequestDto,
@@ -46,6 +44,7 @@ export class WorkPermitRequestService {
   constructor(
     @InjectRepository(WorkPermitRequest)
     private readonly repository: Repository<WorkPermitRequest>,
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
   private query(user: UserContext) {
     // 이 모듈의 조회 정책이다. 기본 조건 뒤에는 andWhere로 업무 조건을 추가한다.
@@ -53,7 +52,7 @@ export class WorkPermitRequestService {
     query
       .where('r.companyId = :companyId', { companyId: user.companyId })
       .andWhere('r.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'r', user);
+    return this.documentPolicy.applyDocumentScope(query, 'r', user);
   }
   async findAll(user: UserContext, filter: SearchPermitDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -61,6 +60,8 @@ export class WorkPermitRequestService {
       'r.workPermitRequestId',
       'r.documentNo',
       'r.data',
+      'r.siteId',
+      'r.deptId',
       'r.status',
     ]);
     // 설비번호는 직접 입력 참고값이다. 검색 대상은 문서번호·관리번호·작업명만 둔다.
@@ -76,6 +77,10 @@ export class WorkPermitRequestService {
         workPermitRequestId: row.workPermitRequestId,
         documentNo: row.documentNo,
         title: row.data.title,
+        equipmentName: row.data.equipmentName ?? '',
+        requestDate: row.data.applicationDate,
+        siteId: row.siteId,
+        deptId: row.deptId,
         applicantName: row.data.applicantName,
         status: row.status,
       })),
@@ -92,6 +97,7 @@ export class WorkPermitRequestService {
     return row;
   }
   async create(user: UserContext, dto: CreatePermitRequestDto) {
+    if (!user.siteId) throw new BadRequestException('사업장이 지정된 사용자만 허가요청을 작성할 수 있습니다.');
     validatePermitData(dto.data);
     if (
       await this.repository.findOneBy({
@@ -106,8 +112,10 @@ export class WorkPermitRequestService {
         workPermitRequestId: dto.workPermitRequestId,
         documentNo: dto.documentNo?.trim() ?? '',
         data: dto.data,
+        formData: dto.formData ?? {},
+        formTemplate: dto.formTemplate ?? {},
         attachmentId: dto.attachmentId ?? null,
-        siteId: user.siteId ?? null,
+        siteId: user.siteId,
         deptId: user.deptId || null,
         status: DocumentStatus.DRAFT,
         deleteYn: 'N',
@@ -117,11 +125,14 @@ export class WorkPermitRequestService {
   }
   async update(user: UserContext, id: string, dto: SavePermitRequestDto) {
     const row = await this.findOne(user, id);
-    permitOwner(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     validatePermitData(dto.data);
     Object.assign(row, {
       documentNo: dto.documentNo?.trim() ?? '',
       data: dto.data,
+      formData: dto.formData ?? {},
+      formTemplate: dto.formTemplate ?? {},
       attachmentId: dto.attachmentId ?? null,
       updatedBy: user.userId,
       updatedAt: new Date(),
@@ -130,7 +141,8 @@ export class WorkPermitRequestService {
   }
   async remove(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    permitOwner(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     row.deleteYn = 'Y';
     row.updatedBy = user.userId;
     row.updatedAt = new Date();
@@ -138,7 +150,8 @@ export class WorkPermitRequestService {
   }
   async submit(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    permitOwner(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     validatePermitData(row.data);
     // 신청 자체가 요청 내용의 확정이다. 작업허가서의 발행·결재와 분리한다.
     row.status = DocumentStatus.CONFIRMED;

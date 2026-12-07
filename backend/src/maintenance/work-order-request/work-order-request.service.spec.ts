@@ -7,9 +7,10 @@ import { WorkOrder } from '../work-order/entities/work-order.entity';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Department } from '../../organization/departments/entities/department.entity';
 import { User } from '../../identity/users/entities/user.entity';
-import { WorkRequest } from './entities/work-request.entity';
-import { WorkRequestService } from './work-request.service';
-import { CreateWorkRequestDto } from './dto/create-work-request.dto';
+import { WorkRequest } from './entities/work-order-request.entity';
+import { WorkRequestService } from './work-order-request.service';
+import { CreateWorkRequestDto } from './dto/create-work-order-request.dto';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 
 const actor = (overrides: Partial<UserContext> = {}) =>
   ({
@@ -82,14 +83,13 @@ function fixture() {
         const r = value as Record<string, unknown>,
           p = q.params;
         return (
-          r.companyId === p.companyId &&
+          r.companyId === (p.policyCompanyId ?? p.companyId) &&
           r.deleteYn === 'N' &&
           (!p.id ||
             r[q.sql.some((s) => s.includes('.refId')) ? 'refId' : idField] ===
               p.id) &&
-          (!p.scopeSiteId || r.siteId === p.scopeSiteId) &&
-          (!p.scopeDeptId ||
-            [p.scopeDeptId, 'CHILD'].some((deptId) => deptId === r.deptId)) &&
+          (!p.policySiteId || r.siteId === p.policySiteId) &&
+          (!p.policyDeptId || r.deptId === p.policyDeptId) &&
           (!p.status || r.status === p.status) &&
           (!p.kind || r.orderKind === p.kind) &&
           (!p.module || r.refModule === p.module)
@@ -158,6 +158,7 @@ function fixture() {
     service: new WorkRequestService(
       repository as unknown as Repository<WorkRequest>,
       equipment as unknown as Repository<Equipment>,
+      new DocumentPolicyService(),
     ),
   };
 }
@@ -299,16 +300,16 @@ describe('Work request references and scope', () => {
       );
     }
   });
-  it('uses subordinate departments and fails closed when affiliation is missing', async () => {
+  it('uses exact department scope and fails closed when affiliation is missing', async () => {
     const { service, request, queries } = fixture();
     request.deptId = 'CHILD';
     expect(
       (await service.findAll(actor({ accessScope: 'OWN_DEPARTMENT' }))).items,
-    ).toHaveLength(1);
-    expect(queries[0].sql.join(' ')).toContain('WITH RECURSIVE');
+    ).toHaveLength(0);
+    expect(queries[0].sql.join(' ')).toContain('wr.deptId = :policyDeptId');
     await expect(
       service.findAll(actor({ accessScope: 'OWN_SITE', siteId: null })),
-    ).rejects.toThrow('scope or affiliation');
+    ).rejects.toThrow('site scope is missing');
   });
   it('lists multiple readable plans using common refs without altering request status', async () => {
     const { service, request } = fixture();

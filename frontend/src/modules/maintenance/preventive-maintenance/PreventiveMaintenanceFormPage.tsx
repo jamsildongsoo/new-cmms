@@ -3,7 +3,6 @@ import { inspectionUnits } from '../equipment/equipmentForm'
 import { todayDateInput, dateInput, dateValue } from '@/shared/lib/format'
 import { CodeSelect } from '@/shared/ui/CodeSelect'
 import { DocumentAudit } from '@/shared/ui/DocumentAudit'
-import { DocumentIdField } from '@/shared/ui/DocumentIdField'
 import { AttachmentManager } from '@/modules/attachments'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -24,6 +23,8 @@ import {
 import { printDocument } from '@/shared/lib/print'
 import { useUnsavedChanges } from '@/shared/hooks/useUnsavedChanges'
 import { codeName } from '@/shared/lib/codeName'
+import { UserLookupInput } from '@/shared/lookup/UserLookupInput'
+import { EquipmentLookupInput } from '@/shared/lookup/EquipmentLookupInput'
 import { toPreventiveMaintenanceDraft } from './approvalDraft'
 import { calculateNextInspectionDate } from './inspectionDate'
 import { Button } from '@/shared/ui/Button'
@@ -78,7 +79,13 @@ function toForm(document: PreventiveMaintenance): FormState {
     typeCode: document.typeCode ?? '',
     content: document.content ?? '',
     note: document.note ?? '',
-    items: document.items ?? [],
+    items: (document.items ?? []).map((item) => ({
+      ...item,
+      measuredValue:
+        item.measuredValue === null || item.measuredValue === undefined
+          ? null
+          : Number(item.measuredValue),
+    })),
   }
 }
 function toPayload(form: FormState): PreventiveMaintenancePayload {
@@ -202,15 +209,28 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
     })
   const setItem = (
     index: number,
-    key: keyof InspectionItem,
+    key: 'inspectionItem' | 'standardValue' | 'measuredValue' | 'unit',
     value: string,
   ) =>
     setForm((current) => ({
       ...current,
       items: current.items.map((item, i) =>
-        i === index ? { ...item, [key]: value } : item,
+        i === index
+          ? {
+              ...item,
+              [key]: key === 'measuredValue' ? (value ? Number(value) : null) : value,
+            }
+          : item,
       ),
     }))
+  const moveItem = (index: number, direction: -1 | 1) =>
+    setForm((current) => {
+      const target = index + direction
+      if (target < 0 || target >= current.items.length) return current
+      const items = [...current.items]
+      ;[items[index], items[target]] = [items[target], items[index]]
+      return { ...current, items }
+    })
 
   const save = async (submit: boolean) => {
     if (readOnly || blocked || !formRef.current?.reportValidity()) return
@@ -286,7 +306,8 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-          예방점검 {document && <StatusBadge status={document.status} />}
+          예방점검 {document?.pmId && <span className="text-sm font-medium text-slate-500">{document.pmId}</span>}{' '}
+          {document && <StatusBadge status={document.status} />}
         </h1>
         <div className="page-actions">
           <Button
@@ -308,14 +329,13 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
                 title: form.title || '예방점검',
                 fields: [
                   ['문서번호', document?.pmId],
-                  ['관리번호', form.documentNo],
-                  ['설비', form.equipmentId],
+                  ['설비번호', form.equipmentId],
                   ['점검일', form.inspectionDate],
                   ['다음 점검일', form.nextInspectionDate],
                   ['점검 유형', form.typeCode],
                   ['판정', form.result],
                   [
-                    '점검부서',
+                    '부서',
                     options.departments.find(
                       (r) => r.value === form.deptId,
                     )?.label ??
@@ -331,11 +351,11 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
                   ],
                   ['비고', form.note],
                 ],
-                columns: ['항목', '기준값', '점검값', '단위'],
+                columns: ['점검항목', '기준값', '측정값', '단위'],
                 rows: form.items.map((item) => [
-                  item.name,
+                  item.inspectionItem,
                   item.standardValue,
-                  item.inspectionValue,
+                  item.measuredValue === null ? '' : String(item.measuredValue),
                   item.unit,
                 ]),
                 text: form.content,
@@ -374,16 +394,6 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
         </div>
       </div>
       <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-6 min-w-0">
-          <DocumentIdField
-            gridLayout
-            value={document?.pmId}
-            documentNo={form.documentNo}
-            onDocumentNoChange={(value) => setField('documentNo', value)}
-            disabled={disabled}
-            readOnly={readOnly}
-          />
-        </div>
         <Field label="점검명" required className="col-span-6 min-w-0">
           <Input
             value={form.title}
@@ -391,6 +401,22 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
             maxLength={200}
             disabled={disabled}
             onChange={(e) => setField('title', e.target.value)}
+          />
+        </Field>
+        <Field label="대상 설비번호" required className="col-span-3 min-w-0">
+          <EquipmentLookupInput
+            value={form.equipmentId}
+            onChange={(value) => setField('equipmentId', value)}
+          />
+          <p className="mt-1 truncate text-xs text-slate-500">
+            {equipment?.name ?? '설비를 선택하면 설비명이 표시됩니다.'}
+          </p>
+        </Field>
+        <Field label="사업장" className="col-span-3 min-w-0">
+          <Input
+            readOnly
+            value={codeName(document ? document.siteId : user?.siteId,
+              options.sites.find((site) => site.value === (document ? document.siteId : user?.siteId))?.label)}
           />
         </Field>
       </div>
@@ -406,31 +432,35 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
         </div>
       )}
       <div className="grid grid-cols-12 gap-3">
-        <Field label="사업장" className="col-span-3 min-w-0 order-2">
-          <Input
-            readOnly
-            value={codeName(document ? document.siteId : user?.siteId,
-              options.sites.find((site) => site.value === (document ? document.siteId : user?.siteId))?.label)}
-          />
-        </Field>
-        <div className="order-3 col-span-3" aria-hidden="true" />
-        <Field label="대상 설비" required className="col-span-6 min-w-0 order-1">
+        <Field label="부서" className="col-span-3 min-w-0">
           <Select
-            value={form.equipmentId}
-            required
-            disabled={disabled}
-            onChange={(e) => setField('equipmentId', e.target.value)}
+            value={form.deptId}
+            disabled={disabled || !options.departments.length}
+            onChange={(e) => setField('deptId', e.target.value)}
           >
             <option value="">선택</option>
-
-            {options.equipment.map((r) => (
-              <option key={r.equipmentId} value={r.equipmentId}>
-                {codeName(r.equipmentId, r.name)}
-              </option>
-            ))}
+            {options.departments.map((r) => <option key={r.value} value={r.value}>{codeName(r.value, r.label)}</option>)}
           </Select>
         </Field>
-        <Field label="점검 유형" className="col-span-3 min-w-0 order-6">
+        <Field label="점검자" className="col-span-3 min-w-0">
+          <UserLookupInput
+            value={form.inspectorId}
+            onChange={(value) => setField('inspectorId', value)}
+            onSelect={(selected) => setField('inspectorId', selected.userId)}
+          />
+        </Field>
+        <Field label="점검일" required className="col-span-3 min-w-0">
+          <Input type="date" value={form.inspectionDate} required disabled={disabled}
+            onChange={(e) => setField('inspectionDate', e.target.value)} />
+        </Field>
+        <Field label="다음 점검일" className="col-span-3 min-w-0">
+          <Input type="date" value={form.nextInspectionDate}
+            disabled={disabled || !hasCycle || !form.inspectionDate}
+            onChange={(e) => setField('nextInspectionDate', e.target.value)} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-12 gap-3">
+        <Field label="점검 유형" className="col-span-2 min-w-0">
           <Select
             value={form.typeCode}
             disabled={disabled}
@@ -445,7 +475,7 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
             ))}
           </Select>
         </Field>
-        <Field label="판정" className="col-span-3 min-w-0 order-7">
+        <Field label="판정" className="col-span-2 min-w-0">
           <Select
             value={form.result}
             disabled={disabled}
@@ -456,39 +486,14 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
             <option value="NOK">이상</option>
           </Select>
         </Field>
-        {(['deptId', 'inspectorId'] as const).map((key) => {
-          const choices =
-            key === 'deptId' ? options.departments : options.users
-          return (
-            <Field
-              key={key}
-              label={key === 'deptId' ? '점검부서' : '점검자'}
-              className={`col-span-3 min-w-0 ${key === 'deptId' ? 'order-4' : 'order-5'}`}
-            >
-              <Select
-                value={form[key]}
-                disabled={disabled || key === 'deptId'}
-                onChange={(e) => setField(key, e.target.value)}
-              >
-                <option value="">선택</option>
-
-                {choices.map((r) => (
-                  <option key={r.value} value={r.value}>
-                  {codeName(r.value, r.label)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )
-        })}
-        <Field label="점검 주기" className="col-span-3 min-w-0 order-10">
+        <Field label="점검 주기" className="col-span-2 min-w-0">
           <Input
             value={equipment?.inspectionPeriod ?? ''}
             readOnly
             aria-label="설비 점검 주기"
           />
         </Field>
-        <Field label="주기 단위" className="col-span-3 min-w-0 order-11">
+        <Field label="주기 단위" className="col-span-2 min-w-0">
           <Input
             value={
               inspectionUnits.find(
@@ -501,25 +506,7 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
             aria-label="설비 점검 주기 단위"
           />
         </Field>
-        <Field label="점검일" required className="col-span-3 min-w-0 order-8">
-          <Input
-            type="date"
-            value={form.inspectionDate}
-            required
-            disabled={disabled}
-            onChange={(e) => setField('inspectionDate', e.target.value)}
-          />
-        </Field>
-        <Field label="다음 점검일" className="col-span-3 min-w-0 order-9">
-          <Input
-            type="date"
-            value={form.nextInspectionDate}
-            disabled={disabled || !hasCycle || !form.inspectionDate}
-            onChange={(e) =>
-              setField('nextInspectionDate', e.target.value)
-            }
-          />
-        </Field>
+        <div className="col-span-4" aria-hidden="true" />
       </div>
       <p className="text-xs text-slate-500">
         {hasCycle
@@ -556,9 +543,10 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
                   items: [
                     ...current.items,
                     {
-                      name: '',
+                      itemId: undefined,
+                      inspectionItem: '',
                       standardValue: '',
-                      inspectionValue: '',
+                      measuredValue: null,
                       unit: '',
                     },
                   ],
@@ -600,9 +588,9 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
                   <tr key={index}>
                     {(
                       [
-                        'name',
+                        'inspectionItem',
                         'standardValue',
-                        'inspectionValue',
+                        'measuredValue',
                         'unit',
                       ] as const
                     ).map((key, column) => (
@@ -620,9 +608,11 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
                         ) : (
                           <Input
                             aria-label={`${index + 1}행 ${['항목', '기준값', '점검값', '단위'][column]}`}
-                            required={key === 'name'}
-                            maxLength={key === 'name' ? 200 : 500}
-                            value={item[key]}
+                            type={key === 'measuredValue' ? 'number' : 'text'}
+                            step={key === 'measuredValue' ? '0.000001' : undefined}
+                            required={key === 'inspectionItem'}
+                            maxLength={key === 'inspectionItem' ? 200 : 500}
+                            value={item[key] === null ? '' : item[key]}
                             disabled={disabled}
                             onChange={(e) =>
                               setItem(index, key, e.target.value)
@@ -632,7 +622,9 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
                       </td>
                     ))}
                     {!readOnly && (
-                      <td className="border p-1">
+                      <td className="whitespace-nowrap border p-1">
+                        <Button type="button" variant="secondary" disabled={blocked || index === 0} onClick={() => moveItem(index, -1)} aria-label={`${index + 1}행 위로`}>↑</Button>{' '}
+                        <Button type="button" variant="secondary" disabled={blocked || index === form.items.length - 1} onClick={() => moveItem(index, 1)} aria-label={`${index + 1}행 아래로`}>↓</Button>{' '}
                         <Button
                           type="button"
                           variant="danger"

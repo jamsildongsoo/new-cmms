@@ -26,7 +26,6 @@ export class PurchaseOrderSaveDto extends PurchaseDocumentFieldsDto {
   @IsOptional() @Matches(/^\d{8}$/) orderDate?: string | null;
   @IsOptional() @Matches(/^\d{8}$/) expectedDeliveryDate?: string | null;
   @IsOptional() @IsString() @MaxLength(50) vendorId?: string | null;
-  @IsOptional() @IsString() @MaxLength(300) deliveryLocation?: string | null;
   @IsOptional() @IsIn(['KRW']) currency?: string;
   // frontend/src/modules/purchase/purchase-order/purchase-order.api.ts와 함께 수정한다.
   @IsOptional() @IsIn(['PURREQ']) refModule?: string | null;

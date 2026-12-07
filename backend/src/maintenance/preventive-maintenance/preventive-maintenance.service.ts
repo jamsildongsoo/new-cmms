@@ -1,4 +1,3 @@
-import { applyDocumentScope } from '../../common/utils/document-scope.util';
 import { businessDate } from '../../common/utils/date.util';
 import { SearchPreventiveMaintenanceDto } from './dto/search-preventive-maintenance.dto';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -8,7 +7,6 @@ import {
   BadRequestException,
   Logger,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -19,7 +17,7 @@ import { Site } from '../../organization/sites/entities/site.entity';
 import { User } from '../../identity/users/entities/user.entity';
 import { UserContext } from '../../auth/types/user-context.type';
 import { DocumentStatus } from '../../common/constants/document-status';
-import { assertDraft } from '../../common/utils/document-status.util';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 import { CodeItem } from '../../codes/code-items/entities/code-item.entity';
 import { CodeGroup } from '../../common/constants/code';
 import { nextInspectionDate } from './inspection-date.util';
@@ -28,6 +26,8 @@ import { Equipment } from '../equipment/entities/equipment.entity';
 import { CreatePreventiveMaintenanceDto } from './dto/create-preventive-maintenance.dto';
 import { UpdatePreventiveMaintenanceDto } from './dto/update-preventive-maintenance.dto';
 import { PreventiveMaintenance } from './entities/preventive-maintenance.entity';
+import { PreventiveMaintenanceItem } from './entities/preventive-maintenance-item.entity';
+import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class PreventiveMaintenanceService {
@@ -35,15 +35,20 @@ export class PreventiveMaintenanceService {
   withManager(manager: EntityManager): PreventiveMaintenanceService {
     return new PreventiveMaintenanceService(
       manager.getRepository(PreventiveMaintenance),
+      manager.getRepository(PreventiveMaintenanceItem),
       manager.getRepository(Equipment),
+      this.documentPolicy,
     );
   }
 
   constructor(
     @InjectRepository(PreventiveMaintenance)
     private readonly repository: Repository<PreventiveMaintenance>,
+    @InjectRepository(PreventiveMaintenanceItem)
+    private readonly itemRepository: Repository<PreventiveMaintenanceItem>,
     @InjectRepository(Equipment)
     private readonly equipmentRepository: Repository<Equipment>,
+    private readonly documentPolicy: DocumentPolicyService,
   ) {}
 
   private scoped(user: UserContext) {
@@ -52,11 +57,10 @@ export class PreventiveMaintenanceService {
     query
       .where('pm.companyId = :companyId', { companyId: user.companyId })
       .andWhere('pm.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'pm', user);
+    return this.documentPolicy.applyDocumentScope(query, 'pm', user);
   }
 
   async getOptions(userContext: UserContext) {
-    this.scoped(userContext);
     const companyId = userContext.companyId;
     const [equipment, types, departments, users, sites] = await Promise.all([
       this.equipmentRepository.find({
@@ -122,6 +126,8 @@ export class PreventiveMaintenanceService {
       'pm.documentNo',
       'pm.title',
       'pm.equipmentId',
+      'pm.siteId',
+      'pm.typeCode',
       'pm.inspectionDate',
       'pm.nextInspectionDate',
       'pm.result',
@@ -160,6 +166,8 @@ export class PreventiveMaintenanceService {
         documentNo,
         title,
         equipmentId,
+        siteId,
+        typeCode,
         inspectionDate,
         nextInspectionDate,
         result,
@@ -173,6 +181,8 @@ export class PreventiveMaintenanceService {
         documentNo,
         title,
         equipmentId,
+        siteId,
+        typeCode,
         inspectionDate,
         nextInspectionDate,
         result,
@@ -187,7 +197,14 @@ export class PreventiveMaintenanceService {
   }
 
   async findOne(user: UserContext, pmId: string) {
-    return (await this.responses([await this.findAccessible(user, pmId)]))[0];
+    const document = await this.findAccessible(user, pmId);
+    const response = (await this.responses([document]))[0];
+    return Object.assign(response, {
+      items: await this.itemRepository.find({
+        where: { companyId: user.companyId, pmId },
+        order: { sequence: 'ASC', itemId: 'ASC' },
+      }),
+    });
   }
 
   private async findAccessible(user: UserContext, pmId: string) {
@@ -281,10 +298,9 @@ export class PreventiveMaintenanceService {
           ),
           dto.nextInspectionDate,
         ),
-        items: this.normalizeItems(dto.items ?? []),
         typeCode: dto.typeCode?.trim() || null,
         result: this.normalizeResult(dto.result),
-        siteId: userContext.siteId ?? null,
+        siteId: userContext.siteId!,
         deptId,
         inspectorId: dto.inspectorId?.trim() || null,
         content: dto.content?.trim() || null,
@@ -296,7 +312,14 @@ export class PreventiveMaintenanceService {
         createdBy: userContext.userId,
       }),
     );
-    return (await this.responses([saved]))[0];
+    await this.replaceItems(userContext.companyId, saved.pmId, dto.items ?? []);
+    const response = (await this.responses([saved]))[0];
+    return Object.assign(response, {
+      items: await this.itemRepository.find({
+        where: { companyId: userContext.companyId, pmId: saved.pmId },
+        order: { sequence: 'ASC', itemId: 'ASC' },
+      }),
+    });
   }
 
   async update(
@@ -305,10 +328,8 @@ export class PreventiveMaintenanceService {
     dto: UpdatePreventiveMaintenanceDto,
   ) {
     const document = await this.findAccessible(userContext, pmId);
-    assertDraft(document.status);
-    if (document.createdBy !== userContext.userId) {
-      throw new ForbiddenException('Only the owner can change this document');
-    }
+    this.documentPolicy.assertDraft(document);
+    this.documentPolicy.assertOwner(document, userContext.userId);
 
     const requestedEquipmentId =
       dto.equipmentId !== undefined
@@ -341,8 +362,6 @@ export class PreventiveMaintenanceService {
       document.inspectionDate,
       requestedNext,
     );
-    if (dto.items !== undefined)
-      document.items = this.normalizeItems(dto.items ?? []);
     if (dto.result !== undefined)
       document.result = this.normalizeResult(dto.result);
     if (dto.deptId !== undefined) {
@@ -363,15 +382,22 @@ export class PreventiveMaintenanceService {
     document.updatedBy = userContext.userId;
     document.updatedAt = new Date();
 
-    return (await this.responses([await this.repository.save(document)]))[0];
+    const saved = await this.repository.save(document);
+    if (dto.items !== undefined)
+      await this.replaceItems(userContext.companyId, pmId, dto.items);
+    const response = (await this.responses([saved]))[0];
+    return Object.assign(response, {
+      items: await this.itemRepository.find({
+        where: { companyId: userContext.companyId, pmId },
+        order: { sequence: 'ASC', itemId: 'ASC' },
+      }),
+    });
   }
 
   async remove(userContext: UserContext, pmId: string) {
     const document = await this.findAccessible(userContext, pmId);
-    assertDraft(document.status);
-    if (document.createdBy !== userContext.userId) {
-      throw new ForbiddenException('Only the owner can change this document');
-    }
+    this.documentPolicy.assertDraft(document);
+    this.documentPolicy.assertOwner(document, userContext.userId);
     document.deleteYn = 'Y';
     document.updatedBy = userContext.userId;
     document.updatedAt = new Date();
@@ -380,9 +406,8 @@ export class PreventiveMaintenanceService {
 
   async assertCanSubmit(user: UserContext, id: string) {
     const row = await this.findAccessible(user, id);
-    assertDraft(row.status);
-    if (row.createdBy !== user.userId)
-      throw new ForbiddenException('Only the owner can submit this document');
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     this.requireInspectionDate(row.inspectionDate);
     if (!row.result || !row.deptId?.trim() || !row.inspectorId?.trim())
       throw new BadRequestException(
@@ -467,17 +492,40 @@ export class PreventiveMaintenanceService {
     return value.trim();
   }
 
-  private normalizeItems(items: InspectionItemDto[]) {
-    return items.map((item) => {
-      if (!item.name?.trim())
-        throw new BadRequestException('Inspection item name is required');
-      return {
-        name: item.name.trim(),
-        standardValue: item.standardValue?.trim() ?? '',
-        inspectionValue: item.inspectionValue?.trim() ?? '',
-        unit: item.unit?.trim() ?? '',
-      };
+  private async replaceItems(
+    companyId: string,
+    pmId: string,
+    items: InspectionItemDto[],
+  ) {
+    const existing = await this.itemRepository.find({
+      where: { companyId, pmId },
     });
+    const existingIds = new Set(existing.map((item) => item.itemId));
+    const requestedIds = new Set<string>();
+    const normalized = items.map((item, index) => {
+      if (!item.inspectionItem?.trim())
+        throw new BadRequestException('Inspection item is required');
+      if (item.itemId) {
+        if (!existingIds.has(item.itemId) || requestedIds.has(item.itemId))
+          throw new BadRequestException('Invalid inspection item id');
+        requestedIds.add(item.itemId);
+      }
+      return this.itemRepository.create({
+        companyId,
+        pmId,
+        itemId: item.itemId ?? randomUUID(),
+        sequence: index + 1,
+        inspectionItem: item.inspectionItem.trim(),
+        standardValue: item.standardValue?.trim() ?? '',
+        measuredValue:
+          item.measuredValue === undefined || item.measuredValue === null
+            ? null
+            : String(item.measuredValue),
+        unit: item.unit?.trim() ?? '',
+      });
+    });
+    await this.itemRepository.delete({ companyId, pmId });
+    if (normalized.length) await this.itemRepository.save(normalized);
   }
 
   private async findActiveOrThrow(companyId: string, pmId: string) {

@@ -4,6 +4,7 @@
 
 - [제품 명세](docs/prod_spec.md)
 - [기술 명세](docs/tech_spec.md)
+- [개발 TODO 및 정책 정합성](docs/todo.md)
 - [설치·운영 가이드](docs/install_guide.md)
 
 고객당 호스트 1대에 Nginx, NestJS, PostgreSQL을 Docker Compose로 실행합니다. 고객 산하 회사는 같은 DB의 `companyId`로 구분합니다. 외부에는 HTTP 80만 공개하며 데이터와 첨부는 `/srv/new-cmms/data`에 보관합니다.

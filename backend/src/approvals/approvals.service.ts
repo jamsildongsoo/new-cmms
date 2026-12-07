@@ -7,7 +7,7 @@ import { ApprovalStepResult, ApprovalStepType } from './approval.constant';
 import { PurchaseOrderService } from '../purchase/purchase-order/purchase-order.service';
 import { PurchaseRequestService } from '../purchase/purchase-request/purchase-request.service';
 import { WorkPermitService } from '../maintenance/work-permit/work-permit.service';
-import { WorkRequestService } from '../maintenance/work-request/work-request.service';
+import { WorkRequestService } from '../maintenance/work-order-request/work-order-request.service';
 import { WorkOrderService } from '../maintenance/work-order/work-order.service';
 import { PreventiveMaintenanceService } from '../maintenance/preventive-maintenance/preventive-maintenance.service';
 import { ModuleCode } from '../common/constants/modules';
@@ -25,6 +25,7 @@ import { User } from '../identity/users/entities/user.entity';
 import { Department } from '../organization/departments/entities/department.entity';
 import { UserContext } from '../auth/types/user-context.type';
 import { DocumentStatus } from '../common/constants/document-status';
+import { DocumentPolicyService } from '../common/policy/document-policy.service';
 import { assertDraft } from '../common/utils/document-status.util';
 import { ApprovalActionDto } from './dto/approval-action.dto';
 import {
@@ -61,6 +62,7 @@ export class ApprovalsService {
     private readonly workPermitService: WorkPermitService,
     private readonly purchaseRequests: PurchaseRequestService,
     private readonly purchaseOrders: PurchaseOrderService,
+    private readonly documentPolicy = new DocumentPolicyService(),
   ) {}
 
   private inScope<T extends { withManager(manager: EntityManager): T }>(
@@ -98,6 +100,7 @@ export class ApprovalsService {
           this.workPermitService,
           this.purchaseRequests,
           this.purchaseOrders,
+          this.documentPolicy,
         );
         service.inTransaction = true;
         return operation(service);
@@ -332,7 +335,8 @@ export class ApprovalsService {
         'a.title',
         'a.submitterId',
         'a.status',
-        'a.createdAt',
+        'a.submittedAt',
+        'a.completedAt',
       ])
       .where('a.companyId = :companyId', { companyId: userContext.companyId })
       .andWhere("a.deleteYn = 'N'")
@@ -398,6 +402,28 @@ export class ApprovalsService {
       .skip(offset)
       .take(limit)
       .getManyAndCount();
+    const submitterIds = [...new Set(items.map((item) => item.submitterId))];
+    const submitters = submitterIds.length
+      ? await this.userRepository.findBy({
+          companyId: userContext.companyId,
+          userId: In(submitterIds),
+          deleteYn: 'N',
+        })
+      : [];
+    const deptIds = [...new Set(submitters.map((user) => user.deptId).filter(Boolean))];
+    const departments = deptIds.length
+      ? await this.departmentRepository.findBy({
+          companyId: userContext.companyId,
+          deptId: In(deptIds),
+          deleteYn: 'N',
+        })
+      : [];
+    const deptNames = new Map(departments.map((department) => [department.deptId, department.name]));
+    const submitterInfo = new Map(submitters.map((user) => [user.userId, {
+      name: user.name,
+      deptName: user.deptId ? deptNames.get(user.deptId) ?? null : null,
+      title: user.title,
+    }]));
     return {
       items: items.map(
         ({
@@ -406,14 +432,19 @@ export class ApprovalsService {
           title,
           submitterId,
           status,
-          createdAt,
+          submittedAt,
+          completedAt,
         }) => ({
           approvalId,
           documentNo,
           title,
           submitterId,
           status,
-          createdAt,
+          submittedAt,
+          completedAt,
+          submitterName: submitterInfo.get(submitterId)?.name ?? null,
+          submitterDeptName: submitterInfo.get(submitterId)?.deptName ?? null,
+          submitterTitle: submitterInfo.get(submitterId)?.title ?? null,
         }),
       ),
       total,
@@ -469,7 +500,7 @@ export class ApprovalsService {
       userContext.companyId,
       approvalId,
     );
-    this.assertSubmitter(userContext, approval);
+    this.documentPolicy.assertOwner(approval, userContext.userId);
     assertDraft(approval.status);
 
     if (approval.refModule === ModuleCode.PERMIT) {
@@ -546,7 +577,7 @@ export class ApprovalsService {
       userContext.companyId,
       approvalId,
     );
-    this.assertSubmitter(userContext, approval);
+    this.documentPolicy.assertOwner(approval, userContext.userId);
     assertDraft(approval.status);
 
     approval.deleteYn = 'Y';
@@ -576,7 +607,7 @@ export class ApprovalsService {
       userContext.companyId,
       approvalId,
     );
-    this.assertSubmitter(userContext, approval);
+    this.documentPolicy.assertOwner(approval, userContext.userId);
     assertDraft(approval.status);
 
     const steps = await this.findSteps(userContext.companyId, [
@@ -752,7 +783,7 @@ export class ApprovalsService {
       userContext.companyId,
       approvalId,
     );
-    this.assertSubmitter(userContext, approval);
+    this.documentPolicy.assertOwner(approval, userContext.userId);
     if (approval.status !== DocumentStatus.PROGRESS) {
       throw new ConflictException('결재 중인 문서만 상신 취소할 수 있습니다.');
     }
@@ -1034,12 +1065,6 @@ export class ApprovalsService {
         stepNo: 'ASC',
       },
     });
-  }
-
-  private assertSubmitter(userContext: UserContext, approval: Approval): void {
-    if (approval.submitterId !== userContext.userId) {
-      throw new ForbiddenException('상신자만 결재 문서를 변경할 수 있습니다.');
-    }
   }
 
   private assertValidBox(box: string): asserts box is ApprovalBox {

@@ -3,7 +3,8 @@ import { Input } from './Input'
 import { Select } from './Select'
 import { SearchActions } from './SearchActions'
 import { UserLookupInput } from '@/shared/lookup/UserLookupInput'
-import { ReferenceLookupInput } from '@/shared/lookup/ReferenceLookupInput'
+import { EquipmentLookupInput } from '@/shared/lookup/EquipmentLookupInput'
+import { MaterialLookupInput } from '@/shared/lookup/MaterialLookupInput'
 
 export type SearchOption = { value: string; label: string }
 
@@ -36,9 +37,9 @@ export function TypedSearchForm({ options, searchType, onSearchTypeChange, searc
       {searchType === 'createdBy' || searchType === 'submitterId'
         ? <UserLookupInput value={search} onChange={onSearchChange} onSelect={(user) => onSearchChange(user.userId)} />
         : referenceLookup && searchType === 'equipmentId'
-          ? <ReferenceLookupInput kind="equipment" value={search} onChange={onSearchChange} />
+          ? <EquipmentLookupInput value={search} onChange={onSearchChange} />
           : referenceLookup && searchType === 'materialId'
-            ? <ReferenceLookupInput kind="material" value={search} onChange={onSearchChange} />
+          ? <MaterialLookupInput value={search} onChange={onSearchChange} />
             : <Input aria-label={searchAriaLabel} type="text" value={search} maxLength={200}
                 placeholder="검색어 입력" onChange={(event) => onSearchChange(event.target.value)} />}
     </label>

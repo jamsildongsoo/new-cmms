@@ -4,7 +4,8 @@ import { vendorRoutes } from '@/modules/purchase/vendor'
 import { inventoryRoutes } from '@/modules/inventory'
 import { materialRoutes } from '@/modules/inventory/material'
 import { permitRoutes } from '@/modules/maintenance/work-permit'
-import { workRequestRoutes } from '@/modules/maintenance/work-request'
+import { permitRequestRoutes } from '@/modules/maintenance/work-permit-request'
+import { workRequestRoutes } from '@/modules/maintenance/work-order-request'
 import { workOrderRoutes } from '@/modules/maintenance/work-order'
 import { Navigate, useRoutes } from 'react-router-dom'
 import { AppLayout } from '@/layout/AppLayout'
@@ -35,6 +36,7 @@ function App() {
             ...workOrderRoutes,
             ...workRequestRoutes,
             ...permitRoutes,
+            ...permitRequestRoutes,
             ...approvalRoutes,
             ...boardRoutes,
             ...equipmentRoutes,

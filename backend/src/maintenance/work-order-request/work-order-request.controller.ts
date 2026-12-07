@@ -1,5 +1,5 @@
 import { NumberingService } from '../../numbering/numbering.service';
-import { SearchWorkRequestDto } from './dto/search-work-request.dto';
+import { SearchWorkRequestDto } from './dto/search-work-order-request.dto';
 import {
   Body,
   Controller,
@@ -18,13 +18,13 @@ import { PermissionsGuard } from '../../auth/guards/permissions.guard';
 import type { UserContext } from '../../auth/types/user-context.type';
 import { ModuleCode } from '../../common/constants/modules';
 import { PermissionAction } from '../../common/constants/permissions';
-import { CreateWorkRequestDto } from './dto/create-work-request.dto';
-import { UpdateWorkRequestDto } from './dto/update-work-request.dto';
-import { WorkRequestService } from './work-request.service';
+import { CreateWorkRequestDto } from './dto/create-work-order-request.dto';
+import { UpdateWorkRequestDto } from './dto/update-work-order-request.dto';
+import { WorkRequestService } from './work-order-request.service';
 
 /** 작업요청 API. 문서 채번·첨부 연결은 공통 서비스를 사용하며 소속 범위·작성자·초안 검사는 업무 Service가 수행한다. */
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('work-request')
+@Controller('work-order-request')
 export class WorkRequestController {
   constructor(
     private readonly numbering: NumberingService,

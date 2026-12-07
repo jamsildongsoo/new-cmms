@@ -7,10 +7,13 @@ export class WorkPermitRequest extends AuditEntity {
   @PrimaryColumn({ type: 'varchar', length: 50 }) workPermitRequestId: string;
   @Column({ type: 'varchar', length: 50 }) documentNo: string;
   @Column({ type: 'jsonb' }) data: PermitDataDto;
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  formData: Record<string, unknown>;
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  formTemplate: Record<string, unknown>;
   @Column({ type: 'varchar', length: 50, nullable: true }) attachmentId:
     string | null;
-  @Column({ type: 'varchar', length: 30, nullable: true }) siteId:
-    string | null;
+  @Column({ type: 'varchar', length: 30 }) siteId: string;
   @Column({ type: 'varchar', length: 30, nullable: true }) deptId:
     string | null;
   @Column({ type: 'char', length: 1, default: 'D' }) status: string;

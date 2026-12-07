@@ -1,4 +1,4 @@
-import { applyDocumentScope } from '../../common/utils/document-scope.util';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { businessDate } from '../../common/utils/date.util';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -21,16 +21,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserContext } from '../../auth/types/user-context.type';
 import { DocumentStatus } from '../../common/constants/document-status';
-import { assertDraft } from '../../common/utils/document-status.util';
 import { Equipment } from '../equipment/entities/equipment.entity';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Department } from '../../organization/departments/entities/department.entity';
 import { User } from '../../identity/users/entities/user.entity';
 import { WorkOrder } from '../work-order/entities/work-order.entity';
-import { WorkRequest } from './entities/work-request.entity';
-import { CreateWorkRequestDto } from './dto/create-work-request.dto';
-import { UpdateWorkRequestDto } from './dto/update-work-request.dto';
-import { SearchWorkRequestDto } from './dto/search-work-request.dto';
+import { WorkRequest } from './entities/work-order-request.entity';
+import { CreateWorkRequestDto } from './dto/create-work-order-request.dto';
+import { UpdateWorkRequestDto } from './dto/update-work-order-request.dto';
+import { SearchWorkRequestDto } from './dto/search-work-order-request.dto';
 
 @Injectable()
 export class WorkRequestService {
@@ -38,6 +37,7 @@ export class WorkRequestService {
     return new WorkRequestService(
       manager.getRepository(WorkRequest),
       manager.getRepository(Equipment),
+      this.documentPolicy,
     );
   }
 
@@ -46,6 +46,7 @@ export class WorkRequestService {
     private readonly repository: Repository<WorkRequest>,
     @InjectRepository(Equipment)
     private readonly equipmentRepository: Repository<Equipment>,
+    private readonly documentPolicy: DocumentPolicyService,
   ) {}
   private scoped(user: UserContext) {
     // 이 모듈의 조회 정책이다. 기본 조건 뒤에는 andWhere로 업무 조건을 추가한다.
@@ -53,7 +54,7 @@ export class WorkRequestService {
     query
       .where('wr.companyId = :companyId', { companyId: user.companyId })
       .andWhere('wr.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'wr', user);
+    return this.documentPolicy.applyDocumentScope(query, 'wr', user);
   }
   async findAll(user: UserContext, filter: SearchWorkRequestDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -62,8 +63,10 @@ export class WorkRequestService {
       'wr.documentNo',
       'wr.title',
       'wr.equipmentId',
-      'wr.occurredDate',
       'wr.priorityCode',
+      'wr.siteId',
+      'wr.deptId',
+      'wr.requesterId',
       'wr.status',
     ]);
     applyTypedSearch(query, filter.search, filter.searchType, { id: 'wr.workRequestId', documentNo: 'wr.documentNo', title: 'wr.title', equipmentId: 'wr.equipmentId', createdBy: 'wr.createdBy' }, ['wr.workRequestId', 'wr.documentNo', 'wr.title', 'wr.equipmentId']);
@@ -80,16 +83,20 @@ export class WorkRequestService {
           documentNo,
           title,
           equipmentId,
-          occurredDate,
           priorityCode,
+          siteId,
+          deptId,
+          requesterId,
           status,
         }) => ({
           workRequestId,
           documentNo,
           title,
           equipmentId,
-          occurredDate,
           priorityCode,
+          siteId,
+          deptId,
+          requesterId,
           status,
         }),
       ),
@@ -134,7 +141,7 @@ export class WorkRequestService {
   }
   async getOptions(user: UserContext) {
     this.scoped(user);
-    // frontend/src/modules/maintenance/work-request/priority.ts의 상·중·하는 참고값이다.
+    // frontend/src/modules/maintenance/work-order-request/priority.ts의 상·중·하는 참고값이다.
     // 우선순위 목록은 프런트에서 관리하고 백엔드에서 공통코드 검증하지 않는다.
     const [equipment, sites, departments, users] = await Promise.all([
       this.equipmentRepository.find({ where: { companyId: user.companyId, deleteYn: 'N' }, order: { equipmentId: 'ASC' } }),
@@ -150,7 +157,7 @@ export class WorkRequestService {
         value: equipmentId,
         label: name,
       })),
-      siteId: user.siteId ?? null,
+      siteId: user.siteId!,
       deptId: user.deptId || null,
     };
   }
@@ -162,7 +169,7 @@ export class WorkRequestService {
     query
       .where('wo.companyId = :companyId', { companyId: user.companyId })
       .andWhere('wo.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'wo', user);
+    return this.documentPolicy.applyDocumentScope(query, 'wo', user);
   }
 
   /** 작업요청 접근과 작업오더 조회 권한·범위를 각각 확인한 뒤 연결 계획을 반환한다. */
@@ -176,7 +183,6 @@ export class WorkRequestService {
       return [];
     const query = this.relatedPlanQuery(user);
     return query
-      .andWhere('wo.orderKind = :kind', { kind: 'PLAN' })
       .andWhere('wo.refModule = :module AND wo.refId = :id', {
         module: ModuleCode.WRKREQ,
         id,
@@ -213,7 +219,7 @@ export class WorkRequestService {
         attachmentId: dto.attachmentId?.trim() || null,
         note: dto.note?.trim() || null,
         requesterId: user.userId,
-        siteId: user.siteId ?? null,
+        siteId: user.siteId!,
         deptId: user.deptId || null,
         status: DocumentStatus.DRAFT,
         deleteYn: 'N',
@@ -273,9 +279,8 @@ export class WorkRequestService {
     await this.repository.save(row);
   }
   private editable(user: UserContext, row: WorkRequest) {
-    assertDraft(row.status);
-    if (row.createdBy !== user.userId)
-      throw new ForbiddenException('Only the owner can change this document');
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
   }
   private required(value: string | undefined, field: string) {
     if (typeof value !== 'string' || !value.trim())

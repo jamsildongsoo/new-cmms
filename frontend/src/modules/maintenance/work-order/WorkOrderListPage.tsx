@@ -1,12 +1,10 @@
 import { Pagination } from '@/shared/ui/Pagination'
-import { dateInput } from '@/shared/lib/format'
 // 모듈·권한 원본: backend/src/common/constants/modules.ts (MODULES), backend/src/common/constants/permissions.ts (MODULE_ACTIONS).
 import { TypedSearchForm } from '@/shared/ui/TypedSearchForm'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/modules/auth'
 import { toMessage } from '@/shared/api/errors'
-import { printDocument } from '@/shared/lib/print'
 import { Button } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
@@ -15,7 +13,6 @@ import {
   type WorkOrderListItem,
   type WorkOrderSearch,
 } from './workOrder.api'
-import { kindName, money } from './workOrderForm'
 
 export function WorkOrderListPage() {
   const navigate = useNavigate()
@@ -62,37 +59,6 @@ export function WorkOrderListPage() {
         <h1 className="text-lg font-semibold">작업 오더</h1>
         <div className="page-actions">
           <Button
-            variant="secondary"
-            disabled={loading || Boolean(error)}
-            onClick={() =>
-              printDocument({
-                title: '작업 오더 목록',
-                columns: [
-                  '구분',
-                  '문서번호',
-                  '관리번호',
-                  '작업명',
-                  '설비',
-                  '작업일',
-                  '총 비용',
-                  '상태',
-                ],
-                rows: rows.map((r) => [
-                  kindName(r.orderKind),
-                  r.workOrderId,
-                  r.documentNo,
-                  r.title,
-                  r.equipmentId,
-                  dateInput(r.workDate),
-                  money(r.totalCost),
-                  r.status,
-                ]),
-              })
-            }
-          >
-            현재 페이지 인쇄
-          </Button>
-          <Button
             disabled={!hasPermission('WRKORD:create')}
             onClick={() => navigate('/work-order/new')}
           >
@@ -119,7 +85,7 @@ export function WorkOrderListPage() {
       <div className="overflow-x-auto">
         <div className="min-w-[1100px]">
           <DataTable<WorkOrderListItem>
-            gridTemplateColumns="70px 200px 150px minmax(180px,1fr) 120px 110px 110px 70px"
+            gridTemplateColumns="minmax(120px,2fr) minmax(180px,3fr) minmax(120px,2fr) minmax(80px,1fr) minmax(80px,1fr) minmax(100px,1fr) minmax(70px,1fr) minmax(90px,1fr)"
             rows={loading || error ? [] : rows}
             emptyText={
               loading
@@ -130,18 +96,8 @@ export function WorkOrderListPage() {
             }
             columns={[
               {
-                key: 'orderKind',
-                label: '구분',
-                render: (r) => kindName(r.orderKind),
-              },
-              {
-                key: 'systemDocumentId',
-                label: '문서번호',
-                render: (r) => r.workOrderId,
-              },
-              {
                 key: 'documentNo',
-                label: '관리번호',
+                label: '문서번호',
                 render: (r) => r.documentNo,
               },
               {
@@ -161,21 +117,15 @@ export function WorkOrderListPage() {
                 label: '설비',
                 render: (r) => r.equipmentId,
               },
-              {
-                key: 'workDate',
-                label: '작업일',
-                render: (r) => dateInput(r.workDate),
-              },
-              {
-                key: 'totalCost',
-                label: '총 비용',
-                render: (r) => `${money(r.totalCost)}원`,
-              },
+              { key: 'typeCode', label: '유형', render: (r) => r.typeCode ?? '-' },
+              { key: 'deptId', label: '부서', render: (r) => r.deptId ?? '-' },
+              { key: 'plannerId', label: '담당자', render: (r) => r.plannerId ?? '-' },
               {
                 key: 'status',
                 label: '상태',
                 render: (r) => <StatusBadge status={r.status} />,
               },
+              { key: 'resultCloseYn', label: '결과', render: (r) => r.resultCloseYn === true ? '결과입력' : '결과입력중' },
             ]}
           />
         </div>

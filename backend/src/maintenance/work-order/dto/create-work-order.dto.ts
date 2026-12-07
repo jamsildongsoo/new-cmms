@@ -1,8 +1,6 @@
-import { ModuleCode } from '../../../common/constants/modules';
 import { Type } from 'class-transformer';
 import {
   IsArray,
-  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -10,12 +8,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  CostItemDto,
-  LaborItemDto,
-  MaterialItemDto,
-} from './work-order-item.dto';
-import type { OrderKind } from '../entities/work-order.entity';
+import { WorkOrderItemDto } from './work-order-item.dto';
 
 export class CreateWorkOrderDto {
   @IsOptional()
@@ -30,10 +23,14 @@ export class CreateWorkOrderDto {
   @IsNotEmpty()
   @MaxLength(200)
   title: string;
-  @IsIn(['PLAN', 'ACTUAL'])
-  orderKind: OrderKind;
   @IsOptional()
-  @IsIn([ModuleCode.WRKREQ, ModuleCode.WRKORD])
+  @IsString()
+  @MaxLength(50)
+  plannerId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
   refModule?: string | null;
 
   @IsOptional()
@@ -59,18 +56,8 @@ export class CreateWorkOrderDto {
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => LaborItemDto)
-  laborItems?: LaborItemDto[];
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => MaterialItemDto)
-  materials?: MaterialItemDto[];
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CostItemDto)
-  costItems?: CostItemDto[];
+  @Type(() => WorkOrderItemDto)
+  items?: WorkOrderItemDto[];
   @IsOptional()
   @IsString()
   @MaxLength(50)

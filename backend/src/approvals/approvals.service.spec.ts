@@ -3,8 +3,8 @@ import { PurchaseOrder } from '../purchase/purchase-order/entities/purchase-orde
 import { PurchaseOrderService } from '../purchase/purchase-order/purchase-order.service';
 import { PurchaseRequestService } from '../purchase/purchase-request/purchase-request.service';
 import { WorkPermitService } from '../maintenance/work-permit/work-permit.service';
-import { WorkRequest } from '../maintenance/work-request/entities/work-request.entity';
-import { WorkRequestService } from '../maintenance/work-request/work-request.service';
+import { WorkRequest } from '../maintenance/work-order-request/entities/work-order-request.entity';
+import { WorkRequestService } from '../maintenance/work-order-request/work-order-request.service';
 import { PreventiveMaintenance } from '../maintenance/preventive-maintenance/entities/preventive-maintenance.entity';
 import { WorkOrder } from '../maintenance/work-order/entities/work-order.entity';
 import { WorkOrderService } from '../maintenance/work-order/work-order.service';

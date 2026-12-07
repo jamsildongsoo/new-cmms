@@ -3,7 +3,6 @@ import { applyTypedSearch } from '../common/utils/typed-search.util';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,13 +10,17 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import type { UserContext } from '../auth/types/user-context.type';
 import { normalizePaginationQuery } from '../common/utils/pagination.util';
+import { DocumentPolicyService } from '../common/policy/document-policy.service';
 import { SaveBoardDto, SaveCommentDto, SearchBoardDto } from './dto/board.dto';
 import { Board } from './entities/board.entity';
 import { BoardComment } from './entities/board-comment.entity';
 
 @Injectable()
 export class BoardsService {
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly documentPolicy = new DocumentPolicyService(),
+  ) {}
 
   async list(user: UserContext, query: SearchBoardDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(query);
@@ -87,7 +90,7 @@ export class BoardsService {
   async update(user: UserContext, boardId: string, dto: SaveBoardDto) {
     await this.db.transaction(async (manager) => {
       const row = await this.active(user, boardId, manager, true);
-      this.owner(user, row.createdBy);
+      this.documentPolicy.assertOwner(row, user.userId);
       row.title = this.text(dto.title, '제목', 200);
       row.content = this.text(dto.content, '본문', 50000);
       if (dto.attachmentId !== undefined) row.attachmentId = dto.attachmentId;
@@ -101,7 +104,7 @@ export class BoardsService {
     return this.db.transaction(async (manager) => {
       // 댓글 등록도 부모 행을 잠그므로, 삭제 검사 직후 댓글이 추가되는 경합을 막는다.
       const row = await this.active(user, boardId, manager, true);
-      this.owner(user, row.createdBy);
+      this.documentPolicy.assertOwner(row, user.userId);
       if (
         await manager
           .getRepository(BoardComment)
@@ -147,7 +150,7 @@ export class BoardsService {
       deleteYn: 'N',
     });
     if (!row) throw new NotFoundException('댓글을 찾을 수 없습니다.');
-    this.owner(user, row.createdBy);
+    this.documentPolicy.assertOwner(row, user.userId);
     return row;
   }
 
@@ -175,10 +178,6 @@ export class BoardsService {
     });
   }
 
-  private owner(user: UserContext, createdBy: string) {
-    if (createdBy !== user.userId)
-      throw new ForbiddenException('작성자만 수정·삭제할 수 있습니다.');
-  }
   private audit(user: UserContext, row: Board | BoardComment) {
     row.updatedBy = user.userId;
     row.updatedAt = new Date();

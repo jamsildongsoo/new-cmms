@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { DecimalInput } from '@/shared/ui/DecimalInput'
 import { Input } from '@/shared/ui/Input'
-import { ReferenceLookupInput } from '@/shared/lookup/ReferenceLookupInput'
+import { MaterialLookupInput } from '@/shared/lookup/MaterialLookupInput'
 import { formatDecimal, scaledDecimal } from '@/shared/lib/numeric'
 import { useMetadata } from '@/shared/metadata/metadata'
 import type { InventoryItem, InventoryOptions } from './inventory.api'
@@ -79,7 +79,7 @@ export function InventoryItems({
                 <td className="border p-1 min-w-56">
                   {readonly || linked
                     ? <span>{item.materialName || item.materialId} ({item.materialId})</span>
-                    : <ReferenceLookupInput kind="material" value={item.materialId}
+                    : <MaterialLookupInput value={item.materialId}
                         onChange={(value) => {
                           const material = options.materials.find((row) => row.materialId === value)
                           setItems((rows) => rows.map((row, rowIndex) => rowIndex === index ? {

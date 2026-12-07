@@ -48,16 +48,16 @@ export function toPreventiveMaintenanceDraft(
       content: [
         {
           type: 'tableRow',
-          content: ['항목', '기준값', '점검값', '단위'].map((label) =>
+          content: ['점검항목', '기준값', '측정값', '단위'].map((label) =>
             cell(label, true),
           ),
         },
         ...document.items.map((item) => ({
           type: 'tableRow',
           content: [
-            item.name,
+            item.inspectionItem,
             item.standardValue,
-            item.inspectionValue,
+            item.measuredValue === null ? '' : String(item.measuredValue),
             item.unit,
           ].map((value) => cell(value)),
         })),

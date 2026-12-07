@@ -2,7 +2,7 @@ import { DataSource } from 'typeorm';
 import { postgresTestDatabase } from '../../test/support/pglite';
 import type { UserContext } from '../auth/types/user-context.type';
 import { DocumentStatus } from '../common/constants/document-status';
-import { WorkRequest } from '../maintenance/work-request/entities/work-request.entity';
+import { WorkRequest } from '../maintenance/work-order-request/entities/work-order-request.entity';
 import { Department } from '../organization/departments/entities/department.entity';
 import { AttachmentAccessService } from './attachment-access.service';
 import { Attachment } from './entities/attachment.entity';

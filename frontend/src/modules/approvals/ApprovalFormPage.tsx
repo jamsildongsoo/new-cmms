@@ -308,16 +308,7 @@ function ApprovalEditor({
         }}
       >
         <div className="grid grid-cols-12 gap-3">
-          <div className="col-span-6 min-w-0">
-            <DocumentIdField
-              gridLayout
-              value={form.approvalId}
-              documentNo={form.documentNo}
-              onDocumentNoChange={(documentNo) => patch({ documentNo })}
-              disabled={isSaving || isAttachmentBusy}
-            />
-          </div>
-          <Field label="제목" required className="col-span-6 min-w-0">
+          <Field label="제목" required className="col-span-10 min-w-0">
             <Input
               value={form.title}
               disabled={isPermitApproval}
@@ -326,6 +317,18 @@ function ApprovalEditor({
               autoFocus
             />
           </Field>
+          <div className="col-span-2 min-w-0">
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+              관리번호
+              <Input
+                aria-label="관리번호"
+                value={form.documentNo}
+                placeholder="필요시 입력"
+                disabled={isSaving || isAttachmentBusy}
+                onChange={(event) => patch({ documentNo: event.target.value })}
+              />
+            </label>
+          </div>
         </div>
         <div className="space-y-5">
           <ApprovalLineEditor

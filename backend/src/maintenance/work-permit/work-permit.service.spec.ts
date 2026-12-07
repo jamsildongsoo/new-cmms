@@ -3,7 +3,6 @@ import { WorkPermitService } from './work-permit.service';
 import { WorkPermit } from './entities/work-permit.entity';
 import { WorkPermitRequestService } from '../work-permit-request/work-permit-request.service';
 import { WorkPermitRequest } from '../work-permit-request/entities/work-permit-request.entity';
-import { AttachmentItem } from '../../attachments/entities/attachment-item.entity';
 import { Approval } from '../../approvals/entities/approval.entity';
 import { ApprovalStep } from '../../approvals/entities/approval-step.entity';
 import { UserContext } from '../../auth/types/user-context.type';
@@ -13,6 +12,7 @@ import { validatePermitData } from './permit-validation';
 const user = {
   companyId: 'A',
   userId: 'owner',
+  siteId: 'SITE-1',
   accessScope: 'COMPANY_ALL',
 } as UserContext;
 const data = {
@@ -40,15 +40,8 @@ function fixture() {
     issuerId: 'issuer',
     approverId: 'approver',
     attachmentId: 'files',
-    documentFiles: [
-      { requirementId: 'WORK_PLAN', attachmentId: 'files', itemNo: 1 },
-      { requirementId: 'RISK_ASSESSMENT', attachmentId: 'files', itemNo: 2 },
-    ],
   } satisfies CreateWorkPermitDto;
   let row: WorkPermit | null = null;
-  const file = {
-    findOneBy: jest.fn(async () => ({ itemNo: 1 }) as AttachmentItem | null),
-  };
   const approval = {
     findOneBy: jest.fn(
       async () => ({ approvalId: 'approval' }) as Approval | null,
@@ -83,9 +76,7 @@ function fixture() {
     },
     manager: {
       getRepository: (entity: unknown) =>
-        entity === AttachmentItem
-          ? file
-          : entity === Approval
+        entity === Approval
             ? approval
             : entity === ApprovalStep
               ? steps
@@ -102,7 +93,7 @@ function fixture() {
     repository as unknown as Repository<WorkPermit>,
     requests as unknown as WorkPermitRequestService,
   );
-  return { service, dto, source, repository, file, approval, steps, requests };
+  return { service, dto, source, repository, approval, steps, requests };
 }
 describe('work permit issuance', () => {
   it('supports standalone registration and enforces scope and owner draft', async () => {
@@ -174,39 +165,12 @@ describe('work permit issuance', () => {
     expect(saved.sections[0].specialRequirements).toBe('현장별 보완');
     expect(PERMIT_TEMPLATES[0].specialRequirements).not.toBe('현장별 보완');
   });
-  it('requires real files under allowed source groups', async () => {
-    const f = fixture();
-    await f.service.create(user, { ...f.dto, documentFiles: [] });
-    await expect(f.service.approvalDraft(user, 'permit')).rejects.toThrow(
-      '작업계획서',
-    );
-    await f.service.update(user, 'permit', f.dto);
-    f.file.findOneBy.mockResolvedValue(null);
-    await expect(f.service.approvalDraft(user, 'permit')).rejects.toThrow(
-      '실제 파일',
-    );
-    f.file.findOneBy.mockResolvedValue({ itemNo: 1 } as AttachmentItem);
-    await f.service.update(user, 'permit', {
-      ...f.dto,
-      documentFiles: f.dto.documentFiles.map((v) => ({
-        ...v,
-        attachmentId: 'foreign',
-      })),
-    });
-    await expect(f.service.approvalDraft(user, 'permit')).rejects.toThrow(
-      '실제 파일',
-    );
-  });
   it('includes request attachments without copying or constructing an approval line', async () => {
     const f = fixture();
     await f.service.create(user, {
       ...f.dto,
       refModule: 'PERREQ',
       refId: 'request',
-      documentFiles: f.dto.documentFiles.map((v) => ({
-        ...v,
-        attachmentId: 'request-files',
-      })),
     });
     const draft = await f.service.approvalDraft(user, 'permit');
     expect(draft).not.toHaveProperty('steps');

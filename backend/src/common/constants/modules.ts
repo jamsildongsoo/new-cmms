@@ -23,7 +23,6 @@ export const MODULES = {
   PURORD: { name: 'PURCHASE_ORDER', label: '구매발주서' },
   INVDOC: { name: 'INVENTORY_DOCUMENT', label: '재고처리' },
   STOCK: { name: 'STOCK_STATUS', label: '재고 현황' },
-  LEDGER: { name: 'STOCK_LEDGER', label: '수불장' },
   MCLOSE: { name: 'MONTHLY_CLOSING', label: '월 마감' },
   APPROV: { name: 'APPROVAL', label: '결재문서' },
 } as const;

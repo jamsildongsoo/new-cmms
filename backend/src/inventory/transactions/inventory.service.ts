@@ -27,6 +27,7 @@ import { InventoryItem } from './entities/inventory-item.entity';
 import { InventoryControl } from './entities/inventory-control.entity';
 import { InventoryPeriodLock } from '../monthly-closing/entities/inventory-period-lock.entity';
 import { StockBalance } from '../stock/entities/stock-balance.entity';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 
 import { StockProcessingService } from '../stock/stock-processing.service';
 import { inventoryVariant } from '../inventory.constant';
@@ -37,22 +38,15 @@ export class InventoryService {
     private readonly db: DataSource,
     private readonly stock: StockProcessingService,
     private readonly numbering: NumberingService,
+    private readonly documentPolicy = new DocumentPolicyService(),
   ) {}
   /** 재고는 부서로 구분하지 않는다. OWN_SITE·OWN_DEPARTMENT 모두 소속 사업장 조건으로 제한한다. */
   private scoped(user: UserContext, manager = this.db.manager) {
     const q = manager
       .getRepository(InventoryDocument)
       .createQueryBuilder('d')
-      .where('d.companyId=:companyId', { companyId: user.companyId })
       .andWhere("d.deleteYn='N'");
-    if (user.accessScope === 'COMPANY_ALL') return q;
-    if (
-      (user.accessScope === 'OWN_SITE' ||
-        user.accessScope === 'OWN_DEPARTMENT') &&
-      user.siteId
-    )
-      return q.andWhere('d.siteId=:scopeSiteId', { scopeSiteId: user.siteId });
-    throw new ForbiddenException('재고 조회 범위 또는 소속 사업장이 없습니다.');
+    return this.documentPolicy.applyInventoryScope(q, 'd', user);
   }
   async list(user: UserContext, filter: InventorySearchDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -187,17 +181,18 @@ export class InventoryService {
   }
   async options(user: UserContext) {
     this.scoped(user);
+    const siteId = user.accessScope === 'COMPANY_ALL' ? undefined : user.siteId;
     const [materials, sites, warehouses, periods, departments, balances] = await Promise.all([
       this.db.getRepository(Material).find({
         where: { companyId: user.companyId, deleteYn: 'N' },
         order: { materialId: 'ASC' },
       }),
       this.db.getRepository(Site).find({
-        where: { companyId: user.companyId, deleteYn: 'N' },
+        where: { companyId: user.companyId, deleteYn: 'N', ...(siteId ? { siteId } : {}) },
         order: { siteId: 'ASC' },
       }),
       this.db.getRepository(Warehouse).find({
-        where: { companyId: user.companyId, deleteYn: 'N' },
+        where: { companyId: user.companyId, deleteYn: 'N', ...(siteId ? { siteId } : {}) },
         order: { siteId: 'ASC', warehouseId: 'ASC' },
       }),
       this.db.getRepository(InventoryPeriodLock).find({
@@ -210,7 +205,7 @@ export class InventoryService {
       this.db.getRepository(StockBalance).find({
         where: {
           companyId: user.companyId,
-          ...(user.accessScope === 'COMPANY_ALL' ? {} : { siteId: user.siteId! }),
+          ...(siteId ? { siteId } : {}),
         },
       }),
     ]);

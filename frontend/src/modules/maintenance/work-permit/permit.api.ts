@@ -30,6 +30,8 @@ export interface PermitRecord {
   workPermitRequestId?: string
   documentNo: string
   data: PermitData
+  formData: Record<string, Record<string, unknown>>
+  formTemplate: Record<string, PermitTemplate>
   status: string
   createdBy: string
   createdAt: string
@@ -44,19 +46,30 @@ export interface PermitRecord {
   approverName?: string | null
   issuerId: string
   approverId: string
-  documentFiles: {
-    requirementId: string
-    attachmentId: string
-    itemNo: number
-  }[]
 }
 export interface PermitOptions {
   sites: { value: string; label: string }[]
   departments: { value: string; label: string }[]
   templates: PermitSection[]
   names: Record<string, string>
-  documents: { id: string; name: string }[]
   users: { value: string; label: string }[]
+}
+export type PermitFieldType = 'input' | 'textarea' | 'checkbox' | 'date' | 'number'
+export interface PermitTemplateField {
+  key: string
+  label: string
+  type: PermitFieldType
+  required: boolean
+  span: number
+}
+export interface PermitTemplateRow {
+  columns: number
+  fields: PermitTemplateField[]
+}
+export interface PermitTemplate {
+  permitType: string
+  name: string
+  templateJson: { sections: { title: string; rows: PermitTemplateRow[] }[] }
 }
 export interface PermitOrganizationOptions {
   sites: { value: string; label: string }[]
@@ -69,6 +82,12 @@ export interface PermitListItem {
   documentNo: string
   title: string
   applicantName: string
+  equipmentName?: string
+  requestDate?: string
+  permitFrom?: string
+  permitTo?: string
+  siteId?: string | null
+  deptId?: string | null
   status: string
 }
 export interface PermitPage {
@@ -96,5 +115,9 @@ export const permitApi = {
   remove: async (path: string) => http.delete(path),
   request: async (path: string) =>
     (await http.post<PermitRecord>(`${path}/submit`)).data,
+  templates: async () =>
+    (await http.get<PermitTemplate[]>('/work-permit-templates')).data,
+  saveTemplate: async (template: PermitTemplate) =>
+    (await http.put('/work-permit-templates', template)).data,
 }
 export const permitHttp = http

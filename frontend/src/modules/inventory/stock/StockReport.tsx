@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/modules/auth'
 import { toMessage } from '@/shared/api/errors'
-import { ReferenceLookupInput } from '@/shared/lookup/ReferenceLookupInput'
+import { MaterialLookupInput } from '@/shared/lookup/MaterialLookupInput'
 import { printDocument } from '@/shared/lib/print'
 import { Button } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Select'
@@ -79,6 +80,11 @@ export function StockReport() {
         <h1 className="text-lg font-semibold">재고 현황</h1>
         <Button variant="secondary" disabled={loading || !!error} onClick={print}>인쇄</Button>
       </div>
+      <nav aria-label="재고 보고서" className="flex gap-2 border-b border-slate-200">
+        <Link className="rounded-t-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white" to="/stock-status">재고현황</Link>
+        <Link className="rounded-t-md px-4 py-2 text-sm text-slate-700 hover:bg-slate-100" to="/stock-history">입출고 내역</Link>
+        <Link className="rounded-t-md px-4 py-2 text-sm text-slate-700 hover:bg-slate-100" to="/stock-ledger">월 수불부</Link>
+      </nav>
       <form className="search-form" onSubmit={search} onReset={() => {
         setFilter(emptyFilter)
         setLoading(true)
@@ -110,7 +116,7 @@ export function StockReport() {
         </label>
         <label className="space-y-1.5">
           <span className="block text-sm font-medium">자재</span>
-          <ReferenceLookupInput kind="material" value={filter.materialId}
+          <MaterialLookupInput value={filter.materialId}
             onChange={(value) => setFilter((current) => ({ ...current, materialId: value }))} />
         </label>
         <SearchActions loading={loading} />

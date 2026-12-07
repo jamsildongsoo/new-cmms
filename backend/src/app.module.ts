@@ -6,7 +6,7 @@ import { InventoryModule } from './inventory/transactions/inventory.module';
 import { MaterialModule } from './inventory/material/material.module';
 import { VendorModule } from './purchase/vendor/vendor.module';
 import { WorkPermitRequestModule } from './maintenance/work-permit-request/work-permit-request.module';
-import { WorkRequestModule } from './maintenance/work-request/work-request.module';
+import { WorkRequestModule } from './maintenance/work-order-request/work-order-request.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -27,6 +27,7 @@ import { PurchaseOrderModule } from './purchase/purchase-order/purchase-order.mo
 import { NumberingModule } from './numbering/numbering.module';
 import { OrganizationModule } from './organization/organization.module';
 import { DirectoryModule } from './common/directory/directory.module';
+import { DocumentPolicyModule } from './common/policy/document-policy.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { DirectoryModule } from './common/directory/directory.module';
     IdentityModule,
     OrganizationModule,
     DirectoryModule,
+    DocumentPolicyModule,
     AttachmentsModule,
     ApprovalsModule,
     CodesModule,

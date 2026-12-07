@@ -22,6 +22,20 @@ export interface PurchaseDocumentFields extends AuditFields {
   note: string | null
   attachmentId: string | null
 }
+
+export interface PurchaseRequestListFields {
+  requestId: string
+  documentNo: string
+  title: string
+  requestDate: string | null
+  requiredDate: string | null
+  siteId: string | null
+  deptId: string | null
+  requesterId: string
+  priorityCode: string | null
+  purchaseOrderStatus: string
+  status: DocumentStatus
+}
 export interface PurchaseOptionsFields {
   materials: {
     materialId: string

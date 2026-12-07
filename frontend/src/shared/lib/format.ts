@@ -10,6 +10,17 @@ export function formatDateTime(value?: string | null) {
       })
 }
 
+/** 목록용 날짜만 YYYY-MM-DD로 표시한다. */
+export function formatDateOnly(value?: string | null) {
+  if (!value) return '-'
+  if (/^\d{8}$/.test(value)) return dateInput(value)
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '-'
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Seoul',
+  }).format(date)
+}
+
 /** 신규 업무 입력의 오늘은 한국 날짜를 사용한다. */
 export function todayDateInput(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en', {

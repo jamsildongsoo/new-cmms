@@ -30,8 +30,18 @@ export interface ApprovalStep {
 // API 계약: backend/src/approvals/dto/approval-response.dto.ts와 함께 수정한다.
 export type ApprovalListItem = Pick<
   Approval,
-  'approvalId' | 'documentNo' | 'title' | 'submitterId' | 'status' | 'createdAt'
->
+  | 'approvalId'
+  | 'documentNo'
+  | 'title'
+  | 'submitterId'
+  | 'status'
+  | 'submittedAt'
+  | 'completedAt'
+> & {
+  submitterName: string | null
+  submitterDeptName: string | null
+  submitterTitle: string | null
+}
 export interface ApprovalPage {
   items: ApprovalListItem[]
   total: number

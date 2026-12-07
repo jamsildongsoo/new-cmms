@@ -67,13 +67,17 @@ export function PurchaseRequestList() {
             onClick={() =>
               printDocument({
                 title: purchaseRequestLabel + ' 목록 (현재 페이지)',
-                columns: ['문서번호', '관리번호', '제목', '일자', '상태'],
+                columns: ['문서번호', '요청명', '긴급도', '요청일', '사업장', '부서', '요청자', '상태', '구매오더 상태'],
                 rows: rows.map((r) => [
                   r.requestId,
-                  r.documentNo,
                   r.title,
+                  r.priorityCode ?? '',
                   dateInput(r.requestDate),
+                  r.siteId ?? '',
+                  r.deptId ?? '',
+                  r.requesterId,
                   documentStatusLabels[r.status] ?? r.status,
+                  r.purchaseOrderStatus,
                 ]),
               })
             }
@@ -97,10 +101,12 @@ export function PurchaseRequestList() {
         onReset={() => { setSearch(''); setSearchType('title'); change(1, '', 'title') }}
       />
       {error && <p role="alert">{error}</p>}
+      <div className="overflow-x-auto">
+      <div className="min-w-[1100px]">
       <DataTable
         rows={rows}
         emptyText={loading ? '불러오는 중…' : '등록된 문서가 없습니다.'}
-        gridTemplateColumns="200px 150px 1fr 120px 90px"
+        gridTemplateColumns="minmax(120px,2fr) minmax(200px,3fr) repeat(7,minmax(80px,1fr))"
         columns={[
           {
             key: 'systemDocumentId',
@@ -108,13 +114,8 @@ export function PurchaseRequestList() {
             render: (r) => r.requestId,
           },
           {
-            key: 'documentNo',
-            label: '관리번호',
-            render: (r) => r.documentNo || '—',
-          },
-          {
             key: 'title',
-            label: '제목',
+            label: '요청명',
             render: (r) => (
               <Link
                 className="text-blue-700 underline"
@@ -125,17 +126,44 @@ export function PurchaseRequestList() {
             ),
           },
           {
-            key: 'date',
-            label: '일자',
+            key: 'priorityCode',
+            label: '긴급도',
+            render: (r) => r.priorityCode || '—',
+          },
+          {
+            key: 'requestDate',
+            label: '요청일',
             render: (r) => dateInput(r.requestDate),
+          },
+          {
+            key: 'siteId',
+            label: '사업장',
+            render: (r) => r.siteId || '—',
+          },
+          {
+            key: 'deptId',
+            label: '부서',
+            render: (r) => r.deptId || '—',
+          },
+          {
+            key: 'requesterId',
+            label: '요청자',
+            render: (r) => r.requesterId || '—',
           },
           {
             key: 'status',
             label: '상태',
             render: (r) => <StatusBadge status={r.status} />,
           },
+          {
+            key: 'purchaseOrderStatus',
+            label: '구매오더 상태',
+            render: (r) => r.purchaseOrderStatus,
+          },
         ]}
       />
+      </div>
+      </div>
       <Pagination
         page={query.page}
         limit={result.limit}

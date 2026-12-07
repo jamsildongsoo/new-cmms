@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toMessage } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
-import { DocumentNumber } from '@/shared/ui/DocumentIdField'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
@@ -15,12 +14,12 @@ import {
   type ApprovalBox,
   type ApprovalSearchType,
 } from './approvals.api'
-import { formatDate } from './approvalForm'
+import { formatDateOnly } from '@/shared/lib/format'
 
 const boxes: { key: ApprovalBox; label: string }[] = [
   { key: 'submit', label: '상신함' },
   { key: 'pending', label: '대기함' },
-  { key: 'processed', label: '처리함' },
+  { key: 'processed', label: '기결함' },
   { key: 'closed', label: '종결함' },
   { key: 'reference', label: '참조함' },
 ]
@@ -104,7 +103,7 @@ export function ApprovalListPage() {
           </p>
         </div>
         <div className="page-actions">
-          <Button onClick={() => navigate('/approvals/new')}>신규 작성</Button>
+          <Button onClick={() => navigate('/approvals/new')}>신규</Button>
         </div>
       </div>
       <nav
@@ -204,22 +203,17 @@ export function ApprovalListPage() {
             : `검색 결과 ${total.toLocaleString('ko-KR')}건`}
       </p>
       <DataTable<ApprovalListItem>
-        gridTemplateColumns="180px 200px minmax(200px,1fr) 120px 90px"
+        gridTemplateColumns="minmax(120px,1fr) minmax(120px,1fr) minmax(240px,5fr) minmax(180px,3fr) minmax(90px,2fr)"
         columns={[
           {
-            key: 'createdAt',
-            label: '작성일시',
-            render: (row) => formatDate(row.createdAt),
+            key: 'submittedAt',
+            label: '기안일',
+            render: (row) => formatDateOnly(row.submittedAt),
           },
           {
-            key: 'systemDocumentId',
-            label: '문서번호 / 관리번호',
-            render: (row) => (
-              <DocumentNumber
-                value={row.approvalId}
-                documentNo={row.documentNo}
-              />
-            ),
+            key: 'completedAt',
+            label: '결재일',
+            render: (row) => formatDateOnly(row.completedAt),
           },
           {
             key: 'title',
@@ -236,8 +230,14 @@ export function ApprovalListPage() {
           },
           {
             key: 'submitter',
-            label: '상신자',
-            render: (row) => row.submitterId,
+            label: '작성자 / 부서 / 직책',
+            render: (row) => (
+              <span title={row.submitterId}>
+                {[row.submitterName, row.submitterDeptName, row.submitterTitle]
+                  .filter(Boolean)
+                  .join(' / ') || row.submitterId}
+              </span>
+            ),
           },
           {
             key: 'status',

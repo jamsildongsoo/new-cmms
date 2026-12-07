@@ -47,8 +47,8 @@ export class PurchaseOrder extends AuditEntity {
   // 입고 목적지. 발주 소속 siteId와 구분한다. 프런트 purchase-order.api.ts와 함께 수정한다.
   @Column({ type: 'varchar', length: 30 }) toSiteId: string;
 
-  @Column({ type: 'varchar', length: 30, nullable: true })
-  siteId: string | null;
+  @Column({ type: 'varchar', length: 30 })
+  siteId: string;
 
   @Column({ type: 'varchar', length: 30, nullable: true })
   deptId: string | null;
@@ -59,8 +59,6 @@ export class PurchaseOrder extends AuditEntity {
   @Column({ type: 'numeric', precision: 24, scale: 0, default: 0 })
   totalAmount: string;
 
-  @Column({ type: 'varchar', length: 300, nullable: true }) deliveryLocation:
-    string | null;
   @Column({ type: 'varchar', length: 3, default: 'KRW' }) currency: string;
   // 선택적 원 요청 참조. 프런트 purchase-order.api.ts와 함께 수정한다.
   @Column({ type: 'varchar', length: 50, nullable: true }) refModule:

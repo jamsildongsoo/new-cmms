@@ -12,10 +12,17 @@ import { StockQueryService } from './stock-query.service';
 @Controller('stock-ledger')
 export class StockLedgerController {
   constructor(private readonly service: StockQueryService) {}
-  @Get() @RequirePermission(ModuleCode.LEDGER, PermissionAction.READ) list(
+  @Get() @RequirePermission(ModuleCode.STOCK, PermissionAction.READ) list(
     @CurrentUser() user: UserContext,
     @Query() query: InventorySearchDto,
   ) {
     return this.service.ledger(user, query);
+  }
+
+  @Get('monthly') @RequirePermission(ModuleCode.STOCK, PermissionAction.READ) monthly(
+    @CurrentUser() user: UserContext,
+    @Query('month') month: string,
+  ) {
+    return this.service.monthly(user, month);
   }
 }

@@ -16,8 +16,6 @@ import {
 import { useAuth } from '@/modules/auth'
 import {
   AttachmentManager,
-  getAttachmentItems,
-  type AttachmentItem,
 } from '@/modules/attachments'
 import { toMessage } from '@/shared/api/errors'
 import { useUnsavedChanges } from '@/shared/hooks/useUnsavedChanges'
@@ -38,7 +36,9 @@ import {
   type PermitOptions,
   type PermitOrganizationOptions,
   type PermitSection,
+  type PermitTemplate,
 } from './permit.api'
+import { PermitTemplateFields } from './PermitTemplateFields'
 import {
   printPermit,
   validatePermitPrint,
@@ -133,18 +133,15 @@ function PermitListView({ request = false }: { request?: boolean }) {
             onClick={() =>
               printDocument({
                 title: request ? '허가 요청서 목록' : '작업 허가서 목록',
-                columns: [
-                  '문서번호',
-                  '관리번호',
-                  '작업명',
-                  '신청인',
-                  '상태',
-                ],
+                columns: request
+                  ? ['문서번호', '요청명', '설비명', '요청일', '사업장', '부서', '요청자', '상태']
+                  : ['문서번호', '허가명', '설비명', 'From', 'To', '사업장', '부서', '상태'],
                 rows: rows.map((r) => [
                   r.workPermitRequestId ?? r.workPermitId,
-                  r.documentNo,
                   r.title,
-                  r.applicantName,
+                  r.equipmentName,
+                  request ? r.requestDate : r.permitFrom,
+                  ...(request ? [r.siteId, r.deptId, r.applicantName] : [r.permitTo, r.siteId, r.deptId]),
                   r.status,
                 ]),
               })
@@ -170,11 +167,9 @@ function PermitListView({ request = false }: { request?: boolean }) {
       />
       {error && <p role="alert">{error}</p>}
       <DataTable<PermitListItem>
-        gridTemplateColumns={
-          request
-            ? '200px 150px minmax(180px,1fr) 120px 90px 90px'
-            : '200px 150px minmax(180px,1fr) 120px 90px'
-        }
+        gridTemplateColumns={request
+          ? 'minmax(120px,2fr) minmax(160px,3fr) minmax(120px,2fr) 100px repeat(4,minmax(80px,1fr))'
+          : 'minmax(120px,2fr) minmax(160px,3fr) minmax(120px,2fr) 100px 100px repeat(3,minmax(80px,1fr))'}
         rows={loading || error ? [] : rows}
         emptyText={
           loading
@@ -190,13 +185,8 @@ function PermitListView({ request = false }: { request?: boolean }) {
             render: (r) => r.workPermitRequestId ?? r.workPermitId,
           },
           {
-            key: 'documentNo',
-            label: '관리번호',
-            render: (r) => r.documentNo,
-          },
-          {
             key: 'title',
-            label: '작업명',
+            label: request ? '요청명' : '허가명',
             render: (r) => (
               <Link
                 className="text-blue-700 underline"
@@ -207,35 +197,34 @@ function PermitListView({ request = false }: { request?: boolean }) {
             ),
           },
           {
-            key: 'applicant',
-            label: '신청인',
-            render: (r) => r.applicantName,
+            key: 'equipment',
+            label: '설비명',
+            render: (r) => r.equipmentName,
           },
+          ...(request ? [{ key: 'requestDate', label: '요청일', render: (r: PermitListItem) => r.requestDate }] : [
+            { key: 'permitFrom', label: 'From', render: (r: PermitListItem) => r.permitFrom },
+            { key: 'permitTo', label: 'To', render: (r: PermitListItem) => r.permitTo },
+          ]),
+          {
+            key: 'site',
+            label: '사업장',
+            render: (r) => r.siteId,
+          },
+          {
+            key: 'dept',
+            label: '부서',
+            render: (r) => r.deptId,
+          },
+          ...(request ? [{
+            key: 'applicant',
+            label: '요청자',
+            render: (r: PermitListItem) => r.applicantName,
+          }] : []),
           {
             key: 'status',
             label: '상태',
             render: (r) => permitStatusLabel(r.status, request),
           },
-          ...(request
-            ? [
-                {
-                  key: 'permit',
-                  label: '작업허가',
-                  render: (r: PermitListItem) =>
-                    r.status === 'C' && hasPermission('PERMIT:create') ? (
-                      <Button
-                        onClick={() =>
-                          navigate(
-                            `/work-permit/new?requestId=${r.workPermitRequestId}`,
-                          )
-                        }
-                      >
-                        작업허가
-                      </Button>
-                    ) : null,
-                },
-              ]
-            : []),
         ]}
       />
       <Pagination
@@ -279,6 +268,7 @@ function Editor({
     { user, hasPermission } = useAuth()
   const [row, setRow] = useState<PermitRecord | null>(null),
     [data, setData] = useState({ ...emptyData }),
+    [formData, setFormData] = useState<Record<string, Record<string, unknown>>>({}),
     [documentNo, setNo] = useState(''),
     [attachmentId, setAttachment] = useState<string | null>(null),
     [source, setSource] = useState<PermitRecord | null>(null)
@@ -287,15 +277,13 @@ function Editor({
       departments: [],
       templates: [],
       names: {},
-      documents: [],
       users: [],
     }),
     [organizationOptions, setOrganizationOptions] = useState<PermitOrganizationOptions>({ sites: [], departments: [] }),
+    [templates, setTemplates] = useState<PermitTemplate[]>([]),
     [sections, setSections] = useState<PermitSection[]>([]),
     [issuerId, setIssuer] = useState(''),
-    [approverId, setApprover] = useState(''),
-    [files, setFiles] = useState<PermitRecord['documentFiles']>([]),
-    [items, setItems] = useState<AttachmentItem[]>([])
+    [approverId, setApprover] = useState('')
   const [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),
     [sourceBusy, setSourceBusy] = useState(false),
@@ -305,12 +293,12 @@ function Editor({
   const formRef = useRef<HTMLFormElement>(null)
   const state = JSON.stringify({
     data,
+    formData,
     documentNo,
     attachmentId,
     sections,
     issuerId,
     approverId,
-    files,
   })
   const confirmLeave = useUnsavedChanges(ready && state !== baseline)
   useEffect(() => {
@@ -321,25 +309,29 @@ function Editor({
       requestId && !request
         ? permitApi.get(`/work-permit-request/${requestId}`)
         : Promise.resolve(null),
+      permitApi.templates(),
     ])
-      .then(async ([opt, saved, src]) => {
+      .then(async ([opt, saved, src, savedTemplates]) => {
         if (!active) return
         if (src && src.status !== 'C')
           throw new Error(
             '신청 완료로 확정된 요청서만 참조할 수 있습니다.',
           )
         const permitOptions = request ? null : opt as PermitOptions
+        setTemplates(savedTemplates)
         setOrganizationOptions({ sites: opt.sites, departments: opt.departments })
         if (permitOptions) setOptions(permitOptions)
         if (saved) {
           setRow(saved)
           setData(saved.data)
+          setFormData(saved.formData ?? {})
+          if (saved.formTemplate && Object.keys(saved.formTemplate).length)
+            setTemplates(Object.values(saved.formTemplate))
           setNo(saved.documentNo)
           setAttachment(saved.attachmentId)
           setSections(saved.sections ?? [])
           setIssuer(saved.issuerId ?? '')
           setApprover(saved.approverId ?? '')
-          setFiles(saved.documentFiles ?? [])
           if (saved.refId) {
             const linked = await permitApi.get(
               `/work-permit-request/${saved.refId}`,
@@ -351,12 +343,17 @@ function Editor({
           if (src) {
             setSource(src)
             setData(src.data)
+            setFormData(src.formData ?? {})
+            if (src.formTemplate && Object.keys(src.formTemplate).length)
+              setTemplates(Object.values(src.formTemplate))
           }
           if (permitOptions)
             setSections(permitOptions.templates.filter((s) => s.type === 'GENERAL'))
         }
         const initial = {
           data: saved?.data ?? src?.data ?? emptyData,
+          formData: saved?.formData ?? src?.formData ?? {},
+          formTemplate: saved?.formTemplate ?? src?.formTemplate ?? {},
           documentNo: saved?.documentNo ?? '',
           attachmentId: saved?.attachmentId ?? null,
           sections:
@@ -365,7 +362,6 @@ function Editor({
             [],
           issuerId: saved?.issuerId ?? '',
           approverId: saved?.approverId ?? '',
-          files: saved?.documentFiles ?? [],
         }
         setBaseline(JSON.stringify(initial))
         setReady(true)
@@ -375,24 +371,6 @@ function Editor({
       active = false
     }
   }, [base, id, request, requestId])
-  useEffect(() => {
-    let active = true
-    if (!request) {
-      Promise.all([
-        attachmentId
-          ? getAttachmentItems(attachmentId)
-          : Promise.resolve([]),
-        source?.attachmentId
-          ? getAttachmentItems(source.attachmentId)
-          : Promise.resolve([]),
-      ])
-        .then((v) => active && setItems(v.flat()))
-        .catch((e) => active && setError(message(e)))
-    }
-    return () => {
-      active = false
-    }
-  }, [attachmentId, busy, source?.attachmentId, request])
   if (!hasPermission(`${module}:${id ? 'read' : 'create'}`))
     return <Navigate to={base} replace />
   const readOnly = Boolean(
@@ -406,6 +384,8 @@ function Editor({
   const body = () => ({
     documentNo,
     data,
+    formData,
+    formTemplate: Object.fromEntries(templates.map((template) => [template.permitType, template])),
     attachmentId,
     ...(!request
       ? {
@@ -415,7 +395,6 @@ function Editor({
           sections,
           issuerId,
           approverId,
-          documentFiles: files,
         }
       : {}),
   })
@@ -802,6 +781,18 @@ function Editor({
           </div>
         </>
       )}
+      {(request ? templates.filter((item) => item.permitType === 'GENERAL') : sections.map((section) => templates.find((item) => item.permitType === section.type)).filter(Boolean)).map((template) => template && (
+        <PermitTemplateFields
+          key={template.permitType}
+          template={template}
+          values={formData[template.permitType] ?? {}}
+          disabled={disabled}
+          onChange={(key, value) => setFormData((current) => ({
+            ...current,
+            [template.permitType]: { ...(current[template.permitType] ?? {}), [key]: value },
+          }))}
+        />
+      ))}
       {source && (
         <section className="space-y-2">
           <Link to={`/work-permit-request/${source.workPermitRequestId}`}>
@@ -834,55 +825,6 @@ function Editor({
         onAttachmentIdChange={setAttachment}
         onError={setError}
       />
-      {!request && (
-        <section className="space-y-2">
-          <h2>필수 첨부서류</h2>
-          <p className="text-xs">
-            해당 서류를 업로드한 뒤 실제 파일을 선택하십시오.
-          </p>
-          {options.documents.map((d) => {
-            const chosen = files.find((f) => f.requirementId === d.id)
-            return (
-              <Field key={d.id} label={`${d.name} (필수)`}>
-                <Select
-                  disabled={disabled}
-                  value={
-                    chosen ? `${chosen.attachmentId}:${chosen.itemNo}` : ''
-                  }
-                  onChange={(e) => {
-                    const item = items.find(
-                      (v) =>
-                        `${v.attachmentId}:${v.itemNo}` === e.target.value,
-                    )
-                    setFiles((v) => [
-                      ...v.filter((f) => f.requirementId !== d.id),
-                      ...(item
-                        ? [
-                            {
-                              requirementId: d.id,
-                              attachmentId: item.attachmentId,
-                              itemNo: item.itemNo,
-                            },
-                          ]
-                        : []),
-                    ])
-                  }}
-                >
-                  <option value="">실제 파일 선택</option>
-                  {items.map((item) => (
-                    <option
-                      key={`${item.attachmentId}:${item.itemNo}`}
-                      value={`${item.attachmentId}:${item.itemNo}`}
-                    >
-                      {item.originalName}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )
-          })}
-        </section>
-      )}
       {row && <DocumentAudit record={row} />}
     </form>
   )

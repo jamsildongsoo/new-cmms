@@ -2,6 +2,7 @@ import { http } from '@/shared/api/http'
 import type {
   PurchaseItemFields,
   PurchaseDocumentFields,
+  PurchaseRequestListFields,
   PurchaseOptionsFields,
 } from '../common/purchase.types'
 export type PurchaseRequestItem = PurchaseItemFields
@@ -9,16 +10,17 @@ export interface PurchaseRequestRecord extends PurchaseDocumentFields {
   requestId: string
   requestDate: string | null
   requiredDate: string | null
+  priorityCode: string | null
   items: PurchaseRequestItem[]
 }
-export type PurchaseRequestOptions = PurchaseOptionsFields
+export type PurchaseRequestOptions = Omit<PurchaseOptionsFields, 'types'>
 export interface PurchaseRequestSave {
   documentNo?: string
   title: string
   siteId?: string | null
   deptId?: string | null
   requesterId?: string
-  typeCode?: string | null
+  priorityCode?: string | null
   content?: string | null
   note?: string | null
   attachmentId?: string | null
@@ -31,10 +33,7 @@ export interface PurchaseRequestSave {
     note?: string | null
   }[]
 }
-export type PurchaseRequestListItem = Pick<
-  PurchaseRequestRecord,
-  'requestId' | 'documentNo' | 'title' | 'requestDate' | 'status'
->
+export type PurchaseRequestListItem = PurchaseRequestListFields
 import type { PurchaseListQuery, PurchasePage } from '../common/purchase.types'
 export const purchaseRequestBase = '/purchase-request'
 export const purchaseRequestLabel = '구매요청서'

@@ -1,4 +1,3 @@
-import { applyDocumentScope } from '../../common/utils/document-scope.util';
 import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { inputQuantity, inputPrice } from '../../common/utils/decimal.util';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
@@ -30,6 +29,7 @@ import { PurchaseOrderItem } from '../purchase-order/entities/purchase-order-ite
 import { Vendor } from '../vendor/entities/vendor.entity';
 import { PurchaseOrderSaveDto } from './dto/purchase-order.dto';
 import { PurchaseSearchDto } from '../common/purchase-search.dto';
+import { DocumentPolicyService } from '../../common/policy/document-policy.service';
 type Header = PurchaseOrder & {
   vendor?: Vendor | null;
 };
@@ -41,6 +41,7 @@ export class PurchaseOrderService {
     const scoped = new PurchaseOrderService(
       this.db,
       this.requests.withManager(manager),
+      this.documentPolicy,
     );
     scoped.transactionManager = manager;
     return scoped;
@@ -49,6 +50,7 @@ export class PurchaseOrderService {
   constructor(
     private readonly db: DataSource,
     private readonly requests: PurchaseRequestService,
+    private readonly documentPolicy = new DocumentPolicyService(),
   ) {}
   create(user: UserContext, dto: CreatePurchaseOrderDto) {
     return this.save(user, dto.orderId, dto, true);
@@ -71,7 +73,7 @@ export class PurchaseOrderService {
     query
       .where('p.companyId = :companyId', { companyId: user.companyId })
       .andWhere('p.deleteYn = :deleteYn', { deleteYn: 'N' });
-    return applyDocumentScope(query, 'p', user);
+    return this.documentPolicy.applyDocumentScope(query, 'p', user);
   }
   async findAll(user: UserContext, filter: PurchaseSearchDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
@@ -272,7 +274,7 @@ export class PurchaseOrderService {
         })
       )
         throw new ConflictException('이미 존재하는 문서입니다.');
-      const siteId = dto.siteId ?? old?.siteId ?? user.siteId,
+      const siteId = dto.siteId ?? old?.siteId ?? user.siteId!,
         deptId = dto.deptId ?? old?.deptId ?? user.deptId;
       if (
         dto.typeCode &&
@@ -382,7 +384,6 @@ export class PurchaseOrderService {
           .reduce((a, i) => a + BigInt(i.amount ?? '0'), 0n)
           .toString(),
       });
-      data.deliveryLocation = dto.deliveryLocation?.trim() || null;
       const vendorId =
         dto.vendorId === undefined
           ? (old?.vendorId ?? null)

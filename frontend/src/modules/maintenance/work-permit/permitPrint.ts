@@ -88,7 +88,7 @@ export function permitPrintHtml(
 ${confirmations}
 <section><table aria-label="발급·승인 서명">${columns}<tr class="blank"><th>발급자</th><td></td><th>승인자</th><td></td></tr></table></section>
 <section><table aria-label="비고">${columns}<tr style="height:10mm"><th>비고</th><td colspan="3"></td></tr></table></section>
-<section><h2>첨부서류</h2><p>작업계획서 ${row.documentFiles?.some((file) => file.requirementId === 'WORK_PLAN') ? '☑' : '□'} 위험성평가서 ${row.documentFiles?.some((file) => file.requirementId === 'RISK_ASSESSMENT') ? '☑' : '□'}</p></section>
+<section><h2>첨부서류</h2><p>공통 첨부파일 ${row.attachmentId ? '☑ 연결됨' : '□ 없음'}</p></section>
 </article>`
     })
     .join('')

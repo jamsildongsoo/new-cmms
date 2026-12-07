@@ -12,7 +12,7 @@ export const MODULE_PATHS: Record<string, string> = {
   ATTACH: '/attachments',
   EQUIP: '/equipment',
   PMAINT: '/preventive-maintenance',
-  WRKREQ: '/work-request',
+  WRKREQ: '/work-order-request',
   WRKORD: '/work-order',
   PERREQ: '/work-permit-request',
   PERMIT: '/work-permit',

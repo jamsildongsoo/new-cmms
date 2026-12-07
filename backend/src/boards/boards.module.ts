@@ -4,9 +4,10 @@ import { BoardsController } from './boards.controller';
 import { BoardsService } from './boards.service';
 import { Board } from './entities/board.entity';
 import { BoardComment } from './entities/board-comment.entity';
+import { DocumentPolicyModule } from '../common/policy/document-policy.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Board, BoardComment])],
+  imports: [DocumentPolicyModule, TypeOrmModule.forFeature([Board, BoardComment])],
   controllers: [BoardsController],
   providers: [BoardsService],
 })

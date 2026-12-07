@@ -53,7 +53,7 @@ export const menuGroups: MenuGroup[] = [
       },
       {
         label: '작업의뢰서',
-        path: '/work-request',
+        path: '/work-order-request',
         permission: 'WRKREQ:read',
         icon: Wrench,
       },
@@ -73,6 +73,12 @@ export const menuGroups: MenuGroup[] = [
         label: '작업허가서',
         path: '/work-permit',
         permission: 'PERMIT:read',
+        icon: ClipboardCheck,
+      },
+      {
+        label: '작업허가 양식관리',
+        path: '/work-permit-templates',
+        permission: 'PERMIT:update',
         icon: ClipboardCheck,
       },
     ],
@@ -124,6 +130,18 @@ export const menuGroups: MenuGroup[] = [
       {
         label: '재고 현황',
         path: '/stock-status',
+        permission: 'STOCK:read',
+        icon: Warehouse,
+      },
+      {
+        label: '입출고 내역',
+        path: '/stock-history',
+        permission: 'STOCK:read',
+        icon: Warehouse,
+      },
+      {
+        label: '월 수불부',
+        path: '/stock-ledger',
         permission: 'STOCK:read',
         icon: Warehouse,
       },

@@ -1,10 +1,8 @@
 import { Pagination } from '@/shared/ui/Pagination'
 import { dateInput } from '@/shared/lib/format'
 // 모듈·권한 원본: backend/src/common/constants/modules.ts (MODULES), backend/src/common/constants/permissions.ts (MODULE_ACTIONS).
-import { DocumentNumber } from '@/shared/ui/DocumentIdField'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { isInspectionOverdue } from '@/modules/maintenance/equipment'
 import { useAuth } from '@/modules/auth'
 import { toMessage } from '@/shared/api/errors'
 import { printDocument } from '@/shared/lib/print'
@@ -72,38 +70,36 @@ export function PreventiveMaintenanceListPage() {
                 title: '예방점검 목록',
                 columns: [
                   '문서번호',
-                  '관리번호',
-                  '제목',
-                  '설비',
-                  '점검일',
-                  '다음 점검일',
-                  '판정',
-                  '점검부서',
+                  '점검명',
+                  '설비번호',
+                  '유형',
+                  '사업장',
+                  '부서',
                   '점검자',
+                  '점검일',
                   '상태',
                 ],
                 rows: rows.map((row) => [
                   row.pmId,
-                  row.documentNo,
                   row.title,
                   row.equipmentId,
-                  dateInput(row.inspectionDate),
-                  dateInput(row.nextInspectionDate),
-                  row.result ?? '',
+                  row.typeCode ?? '',
+                  row.siteId ?? '',
                   row.deptName || row.deptId || '',
                   row.inspectorName || row.inspectorId || '',
+                  dateInput(row.inspectionDate),
                   row.status,
                 ]),
               })
             }
           >
-            현재 페이지 인쇄
+            인쇄
           </Button>
           <Button
             onClick={() => navigate('/preventive-maintenance/new')}
             disabled={!canCreate}
           >
-            신규 작성
+            신규
           </Button>
         </div>
       </div>
@@ -132,7 +128,7 @@ export function PreventiveMaintenanceListPage() {
       <div className="overflow-x-auto">
         <div className="min-w-[1100px]">
           <DataTable
-            gridTemplateColumns="200px minmax(160px,1fr) 120px 110px 160px 70px 120px 120px 70px"
+            gridTemplateColumns="minmax(140px,2fr) minmax(200px,3fr) minmax(140px,2fr) minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1fr) minmax(90px,1fr)"
             rows={isLoading || error ? [] : rows}
             emptyText={
               isLoading
@@ -143,14 +139,9 @@ export function PreventiveMaintenanceListPage() {
             }
             columns={[
               {
-                key: 'systemDocumentId',
-                label: '문서번호 / 관리번호',
-                render: (r) => (
-                  <DocumentNumber
-                    value={r.pmId}
-                    documentNo={r.documentNo}
-                  />
-                ),
+                key: 'pmId',
+                label: '문서번호',
+                render: (r) => r.pmId,
               },
               {
                 key: 'title',
@@ -166,39 +157,18 @@ export function PreventiveMaintenanceListPage() {
               },
               {
                 key: 'equipmentId',
-                label: '설비',
+                label: '설비번호',
                 render: (r) => r.equipmentId,
               },
               {
-                key: 'inspectionDate',
-                label: '점검일',
-                render: (r) => dateInput(r.inspectionDate),
+                key: 'typeCode',
+                label: '유형',
+                render: (r) => r.typeCode || '',
               },
-              {
-                key: 'nextInspectionDate',
-                label: '다음 점검일',
-                render: (r) => (
-                  <span
-                    className={
-                      isInspectionOverdue(r.nextInspectionDate)
-                        ? 'rounded bg-red-50 px-1 font-semibold text-red-700'
-                        : ''
-                    }
-                  >
-                    {dateInput(r.nextInspectionDate)}
-                    {isInspectionOverdue(r.nextInspectionDate) &&
-                      ' (기한 경과)'}
-                  </span>
-                ),
-              },
-              {
-                key: 'result',
-                label: '판정',
-                render: (r) => r.result || '',
-              },
+              { key: 'siteId', label: '사업장', render: (r) => r.siteId || '' },
               {
                 key: 'deptId',
-                label: '점검부서',
+                label: '부서',
                 render: (r) => r.deptName || r.deptId || '',
               },
               {

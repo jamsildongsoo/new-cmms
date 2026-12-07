@@ -33,7 +33,11 @@ export interface ApprovalListItemDto {
   title: string;
   submitterId: string;
   status: DocumentStatus;
-  createdAt: Date;
+  submittedAt: Date | null;
+  completedAt: Date | null;
+  submitterName: string | null;
+  submitterDeptName: string | null;
+  submitterTitle: string | null;
 }
 
 export interface ApprovalResponseDto {
