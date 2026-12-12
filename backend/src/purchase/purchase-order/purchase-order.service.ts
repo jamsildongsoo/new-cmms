@@ -49,7 +49,7 @@ export class PurchaseOrderService {
   constructor(
     private readonly db: DataSource,
     private readonly requests: PurchaseRequestService,
-    private readonly documentPolicy = new DocumentPolicyService(),
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
   create(user: UserContext, dto: CreatePurchaseOrderDto) {
     return this.save(user, dto.orderId, dto, true);

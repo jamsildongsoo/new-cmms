@@ -38,7 +38,7 @@ export class InventoryService {
     private readonly db: DataSource,
     private readonly stock: StockProcessingService,
     private readonly numbering: NumberingService,
-    private readonly documentPolicy = new DocumentPolicyService(),
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
   /** 재고는 부서로 구분하지 않는다. OWN_SITE·OWN_DEPARTMENT 모두 소속 사업장 조건으로 제한한다. */
   private scoped(user: UserContext, manager = this.db.manager) {

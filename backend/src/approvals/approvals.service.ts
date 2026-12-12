@@ -62,7 +62,7 @@ export class ApprovalsService {
     private readonly workPermitService: WorkPermitService,
     private readonly purchaseRequests: PurchaseRequestService,
     private readonly purchaseOrders: PurchaseOrderService,
-    private readonly documentPolicy = new DocumentPolicyService(),
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
 
   private inScope<T extends { withManager(manager: EntityManager): T }>(

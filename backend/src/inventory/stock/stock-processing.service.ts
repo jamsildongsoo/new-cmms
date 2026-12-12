@@ -55,7 +55,7 @@ export class StockProcessingService {
         item.unitPrice = averagePrice(currentA, currentQ);
         item.amount = rounded(
           BigInt(item.unitPrice) * issue,
-          1000000n,
+          qty('1'),
         ).toString();
       }
       const change = stockChange(doc.type, item),

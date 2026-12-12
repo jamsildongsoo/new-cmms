@@ -19,7 +19,7 @@ import { BoardComment } from './entities/board-comment.entity';
 export class BoardsService {
   constructor(
     private readonly db: DataSource,
-    private readonly documentPolicy = new DocumentPolicyService(),
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
 
   async list(user: UserContext, query: SearchBoardDto = {}) {

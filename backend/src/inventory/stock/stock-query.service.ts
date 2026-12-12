@@ -37,7 +37,7 @@ type Entry = Pick<
 export class StockQueryService {
   constructor(
     private readonly db: DataSource,
-    private readonly documentPolicy = new DocumentPolicyService(),
+    private readonly documentPolicy: DocumentPolicyService = new DocumentPolicyService(),
   ) {}
   private scopeSite(user: UserContext) {
     if (user.accessScope === 'COMPANY_ALL') return undefined;
