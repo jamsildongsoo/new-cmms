@@ -25,19 +25,19 @@ import {
 @Injectable()
 export class WorkPermitRequestService {
   async options(user: UserContext) {
-    this.query(user);
     const [sites, departments] = await Promise.all([
       this.repository.manager.getRepository(Site).find({ where: { companyId: user.companyId, deleteYn: 'N' } }),
       this.repository.manager.getRepository(Department).find({ where: { companyId: user.companyId, deleteYn: 'N' } }),
     ]);
     return {
-      sites: sites.map(({ siteId, name }) => ({ value: siteId, label: name })),
-      departments: departments.map(({ deptId, name }) => ({ value: deptId, label: name })),
+      sites: sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName })),
+      departments: departments.map(({ deptId, deptName }) => ({ value: deptId, label: deptName })),
     };
   }
   withManager(manager: EntityManager): WorkPermitRequestService {
     return new WorkPermitRequestService(
       manager.getRepository(WorkPermitRequest),
+      this.documentPolicy,
     );
   }
 
@@ -65,7 +65,7 @@ export class WorkPermitRequestService {
       'r.status',
     ]);
     // 설비번호는 직접 입력 참고값이다. 검색 대상은 문서번호·관리번호·작업명만 둔다.
-    applyTypedSearch(query, filter.search, filter.searchType, { id: 'r.workPermitRequestId', documentNo: 'r.documentNo', title: "r.data->>'title'", createdBy: 'r.createdBy' }, ['r.workPermitRequestId', 'r.documentNo', "r.data->>'title'"]);
+    applyTypedSearch(query, filter.searchType, filter.searchVal, { id: 'r.workPermitRequestId', documentNo: 'r.documentNo', workPermitRequestName: "r.data->>'workPermitName'", createdBy: 'r.createdBy' });
     const [rows, total] = await query
       .orderBy('r.createdAt', 'DESC')
       .addOrderBy('r.workPermitRequestId', 'DESC')
@@ -76,7 +76,7 @@ export class WorkPermitRequestService {
       items: rows.map((row) => ({
         workPermitRequestId: row.workPermitRequestId,
         documentNo: row.documentNo,
-        title: row.data.title,
+        workPermitRequestName: row.data.workPermitName,
         equipmentName: row.data.equipmentName ?? '',
         requestDate: row.data.applicationDate,
         siteId: row.siteId,

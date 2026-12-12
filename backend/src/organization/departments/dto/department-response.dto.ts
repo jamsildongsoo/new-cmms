@@ -1,7 +1,7 @@
 export interface DepartmentResponseDto {
   companyId: string;
   deptId: string;
-  name: string;
+  deptName: string;
   parentDeptId: string | null;
   deleteYn: string;
   createdBy: string;

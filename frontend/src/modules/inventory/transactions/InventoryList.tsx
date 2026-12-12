@@ -10,7 +10,7 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { Select } from '@/shared/ui/Select'
 import { TypedSearchForm } from '@/shared/ui/TypedSearchForm'
 import { inventoryLabel, useMetadata } from '@/shared/metadata/metadata'
-import { inventoryApi, type InventoryListItem } from './inventory.api'
+import { inventoryApi, type InventoryListItem, type InventorySearchType } from './inventory.api'
 import { inventoryMenus, type InventoryMenu } from './inventory.navigation'
 
 const transactionTabs: InventoryMenu[] = ['IN', 'OUT', 'TRANSFER']
@@ -22,9 +22,9 @@ export function InventoryList({ mode = 'IN' }: { mode?: InventoryMenu }) {
   const menu = inventoryMenus[mode]
   const [result, setResult] = useState({ items: [] as InventoryListItem[], total: 0, limit: 20 })
   const [search, setSearch] = useState('')
-  const [searchType, setSearchType] = useState('id')
+  const [searchType, setSearchType] = useState<InventorySearchType>('id')
   const [status, setStatus] = useState('')
-  const [query, setQuery] = useState({ page: 1, search: '', searchType: 'id', status: '' })
+  const [query, setQuery] = useState({ page: 1, searchVal: '', searchType: 'id' as InventorySearchType, status: '' })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const canRead = hasPermission('INVDOC:read')
@@ -35,7 +35,9 @@ export function InventoryList({ mode = 'IN' }: { mode?: InventoryMenu }) {
     if (!canRead) return
     let active = true
     inventoryApi.list({
-      ...query,
+      page: query.page,
+      searchVal: query.searchVal || undefined,
+      searchType: query.searchVal ? query.searchType : undefined,
       status: mode === 'IN' || mode === 'OUT' ? '' : query.status,
       type: menu.type,
       ...(mode === 'OUT' || mode === 'TRANSFER' ? { kind: menu.kind! } : {}),
@@ -50,10 +52,10 @@ export function InventoryList({ mode = 'IN' }: { mode?: InventoryMenu }) {
     return () => { active = false }
   }, [query, mode, menu, canRead])
 
-  function change(page: number, value = query.search, selectedStatus = query.status, selectedType = query.searchType) {
+  function change(page: number, value = query.searchVal, selectedStatus = query.status, selectedType: InventorySearchType = query.searchType) {
     setLoading(true)
     setError('')
-    setQuery({ page, search: value, searchType: selectedType, status: selectedStatus })
+    setQuery({ page, searchVal: value, searchType: selectedType, status: selectedStatus })
   }
   if (!canRead) return <p role="alert">조회 권한이 없습니다.</p>
   const rows = loading || error ? [] : result.items
@@ -93,7 +95,7 @@ export function InventoryList({ mode = 'IN' }: { mode?: InventoryMenu }) {
       )}
       <TypedSearchForm
         options={[{ value: 'id', label: '문서번호' }, { value: 'createdBy', label: '작성자' }]}
-        searchType={searchType} onSearchTypeChange={setSearchType}
+        searchType={searchType} onSearchTypeChange={(value) => setSearchType(value as InventorySearchType)}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={(event) => { event.preventDefault(); change(1, search.trim(), status, searchType) }}
         onReset={() => { setSearch(''); setSearchType('id'); setStatus(''); change(1, '', '', 'id') }}

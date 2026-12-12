@@ -16,7 +16,6 @@ export class PurchaseOrderItemFieldsDto {
   @IsString() @MaxLength(50) materialId: string;
   @IsString() quantity: string;
   @IsOptional() @IsString() spec?: string | null;
-  @IsOptional() @IsString() note?: string | null;
 }
 export class PurchaseOrderItemDto extends PurchaseOrderItemFieldsDto {
   @IsOptional() @IsString() unitPrice?: string | null;

@@ -339,7 +339,7 @@ it('rejects partial and duplicate purchase receipts and keeps company-wide sourc
     companyId: actor.companyId,
     orderId,
     documentNo: '',
-    title: '본사발주',
+    purchaseOrderName: '본사발주',
     requesterId: 'owner',
     siteId: 'S1',
     deptId: 'D1',
@@ -471,17 +471,15 @@ it('filters each inventory menu and waiting state without widening site scope', 
   expect((await inventory.list(actor, { materialId: 'OTHER' })).total).toBe(0);
 });
 
-it('floors the warehouse unit price before multiplying and keeps user text with the calculation in the item note', async () => {
+it('floors the warehouse unit price before multiplying without an item note', async () => {
   await post('ADJUST', '30', '0', {
     items: [{ materialId: 'M1', quantity: '30', amount: '10000' }],
   });
   const issue = await post('GENERAL_OUT', '7', '0', {
-    items: [{ materialId: 'M1', quantity: '7', note: '보수 작업 사용' }],
+    items: [{ materialId: 'M1', quantity: '7' }],
   });
   expect(issue.items[0]).toMatchObject({ unitPrice: '333', amount: '2331' });
-  expect(issue.items[0].note).toContain('보수 작업 사용\n출고 계산:');
-  expect(issue.items[0].note).toContain('단가 333원(원 미만 버림)');
-  expect(issue.items[0].note).toContain('출고금액 2331원');
+  expect(issue.items[0]).not.toHaveProperty('note');
   expect(await balance()).toMatchObject({
     quantity: '23.000000',
     amount: '7669',
@@ -492,8 +490,8 @@ it('floors the warehouse unit price before multiplying and keeps user text with 
     amount: '10000',
   });
   expect(
-    (await inventory.get(actor, issue.inventoryDocumentId)).items[0].note,
-  ).toBe(issue.items[0].note);
+    (await inventory.get(actor, issue.inventoryDocumentId)).items[0],
+  ).not.toHaveProperty('note');
 });
 it.each([
   ['6', '10000', '6', '1666', '9996', '0.000000', '4'],
@@ -524,7 +522,7 @@ it.each([
       expect(report.averagePrice).toBeNull();
   },
 );
-it('copies the floored dispatch price, exact amount and calculation note into the waiting receipt', async () => {
+it('copies the floored dispatch price and exact amount into the waiting receipt', async () => {
   await post('ADJUST', '6', '0', {
     items: [{ materialId: 'M1', quantity: '6', amount: '10000' }],
   });
@@ -536,8 +534,8 @@ it('copies the floored dispatch price, exact amount and calculation note into th
   expect(inbound.items[0]).toMatchObject({
     unitPrice: '1666',
     amount: '3332',
-    note: out.items[0].note,
   });
+  expect(inbound.items[0]).not.toHaveProperty('note');
   const confirmed = await inventory.confirm(
     receiver,
     inbound.inventoryDocumentId,

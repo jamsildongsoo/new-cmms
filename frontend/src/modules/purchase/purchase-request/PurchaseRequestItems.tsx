@@ -1,7 +1,6 @@
 import { DecimalInput } from '@/shared/ui/DecimalInput'
 import type { Dispatch, SetStateAction } from 'react'
 import { Button } from '@/shared/ui/Button'
-import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import type {
   PurchaseRequestItem,
@@ -50,7 +49,6 @@ export function PurchaseRequestItems({
                   spec: null,
                   baseUnit: '',
                   quantity: '1',
-                  note: null,
                 },
               ])
             }
@@ -63,7 +61,7 @@ export function PurchaseRequestItems({
         <table className="w-full min-w-[1000px] text-xs">
           <thead>
             <tr>
-              {['자재', '규격', '단위', '수량', '비고', ''].map((v, i) => (
+              {['자재', '규격', '단위', '수량', ''].map((v, i) => (
                 <th key={i} className="bg-slate-50 p-2">
                   {v}
                 </th>
@@ -73,7 +71,7 @@ export function PurchaseRequestItems({
           <tbody>
             {!items.length ? (
               <tr>
-                <td colSpan={6} className="border p-3 text-center">
+                <td colSpan={5} className="border p-3 text-center">
                   등록된 품목이 없습니다.
                 </td>
               </tr>
@@ -96,7 +94,7 @@ export function PurchaseRequestItems({
                                 ? {
                                     ...r,
                                     materialId: m.materialId,
-                                    materialName: m.name,
+                                    materialName: m.materialName,
                                     spec: m.spec,
                                     baseUnit: m.baseUnit,
                                   }
@@ -109,7 +107,7 @@ export function PurchaseRequestItems({
 
                       {options.materials.map((m) => (
                         <option key={m.materialId} value={m.materialId}>
-                          {m.materialId} / {m.name}
+                          {m.materialId} / {m.materialName}
                         </option>
                       ))}
                     </Select>
@@ -128,14 +126,6 @@ export function PurchaseRequestItems({
                     />
                   </td>
 
-                  <td className="border p-1">
-                    <Input
-                      aria-label={`${index + 1}행 비고`}
-                      value={item.note ?? ''}
-                      disabled={disabled}
-                      onChange={(e) => editItem(index, 'note', e.target.value)}
-                    />
-                  </td>
                   <td className="border p-1">
                     {!readOnly && (
                       <Button

@@ -7,7 +7,7 @@ import {
 } from 'class-validator';
 export class UpdateWorkRequestDto {
   @IsOptional() @IsString() @MaxLength(50) documentNo?: string;
-  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(200) title?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(200) workRequestName?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(50) equipmentId?: string;
   @IsOptional() @Matches(/^\d{8}$/) occurredDate?: string;
   @IsOptional() @IsString() @IsNotEmpty() content?: string;

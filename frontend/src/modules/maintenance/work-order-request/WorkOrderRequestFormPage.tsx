@@ -32,7 +32,7 @@ import {
 import { toWorkRequestDraft } from './approvalDraft'
 const empty: WorkRequestPayload = {
   documentNo: '',
-  title: '',
+  workRequestName: '',
   equipmentId: '',
   occurredDate: '',
   content: '',
@@ -43,7 +43,7 @@ const empty: WorkRequestPayload = {
 function toForm(row: WorkRequest): WorkRequestPayload {
   return {
     documentNo: row.documentNo,
-    title: row.title,
+    workRequestName: row.workRequestName,
     equipmentId: row.equipmentId,
     occurredDate: dateInput(row.occurredDate),
     content: row.content,
@@ -241,8 +241,8 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
       </div>
       <div className="grid grid-cols-12 gap-3">
         <Field label="의뢰명" required className="col-span-6 min-w-0">
-          <Input required maxLength={200} value={form.title} disabled={disabled}
-            onChange={(e) => update('title', e.target.value)} />
+          <Input required maxLength={200} value={form.workRequestName} disabled={disabled}
+            onChange={(e) => update('workRequestName', e.target.value)} />
         </Field>
         <Field label="대상 설비번호" required className="col-span-3 min-w-0">
           <Select required disabled={disabled} value={form.equipmentId} onChange={(e) => update('equipmentId', e.target.value)}>
@@ -357,7 +357,7 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
                   render: (p) => p.documentNo,
                 },
                 {
-                  key: 'title',
+                  key: 'workOrderName',
                   label: '작업명',
                   render: (p) => (
                     <Link
@@ -367,7 +367,7 @@ function Editor({ mode, id }: { mode: FormMode; id?: string }) {
                         if (!confirmLeave()) e.preventDefault()
                       }}
                     >
-                      {p.title}
+                      {p.workOrderName}
                     </Link>
                   ),
                 },

@@ -37,13 +37,13 @@ export class MaterialService {
     });
     return {
       // frontend/src/modules/inventory/material/material.api.ts의 units와 함께 수정한다.
-      units: units.map(({ codeItemId, name }) => ({
+      units: units.map(({ codeItemId, codeItemName }) => ({
         value: codeItemId,
-        label: name,
+        label: codeItemName,
       })),
-      types: types.map(({ codeItemId, name }) => ({
+      types: types.map(({ codeItemId, codeItemName }) => ({
         value: codeItemId,
-        label: name,
+        label: codeItemName,
       })),
     };
   }
@@ -64,7 +64,7 @@ export class MaterialService {
       .take(pagination.limit);
     if (query.searchType && value) {
       // 검색 컬럼은 DTO 외에도 서비스에서 제한하여 SQL 식에 임의 값이 들어가지 않게 한다.
-      if (!['materialId', 'name', 'typeCode'].includes(query.searchType))
+      if (!['materialId', 'materialName', 'typeCode'].includes(query.searchType))
         throw new BadRequestException('잘못된 검색 기준입니다.');
       if (query.searchType === 'typeCode')
         builder.andWhere('material.typeCode = :searchVal', {
@@ -98,7 +98,7 @@ export class MaterialService {
     const row = this.repository.create({
       companyId: user.companyId,
       materialId,
-      name: this.required(dto.name, '자재명'),
+      materialName: this.required(dto.materialName, '자재명'),
       typeCode,
       baseUnit: this.required(dto.baseUnit, '기본 단위'),
       spec: this.optional(dto.spec),
@@ -124,7 +124,7 @@ export class MaterialService {
   async update(user: UserContext, id: string, dto: UpdateMaterialDto) {
     const row = await this.active(user.companyId, id);
     // 마스터는 owner/결재 상태 제한 없이 Controller의 수정 권한으로 관리한다.
-    if (dto.name !== undefined) row.name = this.required(dto.name, '자재명');
+    if (dto.materialName !== undefined) row.materialName = this.required(dto.materialName, '자재명');
     if (dto.baseUnit !== undefined) {
       const unit = this.required(dto.baseUnit, '기본 단위');
       if (unit !== row.baseUnit) {
@@ -197,7 +197,7 @@ export class MaterialService {
     return {
       companyId: row.companyId,
       materialId: row.materialId,
-      name: row.name,
+      materialName: row.materialName,
       typeCode: row.typeCode,
       baseUnit: row.baseUnit,
       spec: row.spec,

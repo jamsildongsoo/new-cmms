@@ -28,10 +28,10 @@ export class BoardsService {
       .getRepository(Board)
       .createQueryBuilder('b')
       // API 계약: frontend/src/modules/boards/boards.api.ts의 BoardListItem과 함께 수정한다.
-      .select(['b.boardId', 'b.title', 'b.createdBy', 'b.createdAt'])
+      .select(['b.boardId', 'b.boardName', 'b.createdBy', 'b.createdAt'])
       .where('b.companyId = :companyId', { companyId: user.companyId })
       .andWhere("b.deleteYn = 'N'");
-    applyTypedSearch(builder, query.search, query.searchType, { title: 'b.title', content: 'b.content', createdBy: 'b.createdBy' }, ['b.title', 'b.content']);
+    applyTypedSearch(builder, query.searchType, query.searchVal, { boardName: 'b.boardName', content: 'b.content', createdBy: 'b.createdBy' });
     const [items, total] = await builder
       .orderBy('b.createdAt', 'DESC')
       .addOrderBy('b.boardId', 'DESC')
@@ -39,9 +39,9 @@ export class BoardsService {
       .take(limit)
       .getManyAndCount();
     return {
-      items: items.map(({ boardId, title, createdBy, createdAt }) => ({
+      items: items.map(({ boardId, boardName, createdBy, createdAt }) => ({
         boardId,
-        title,
+        boardName,
         createdBy,
         createdAt,
       })),
@@ -78,7 +78,7 @@ export class BoardsService {
     await this.db.getRepository(Board).insert({
       companyId: user.companyId,
       boardId,
-      title: this.text(dto.title, '제목', 200),
+      boardName: this.text(dto.boardName, '제목', 200),
       content: this.text(dto.content, '본문', 50000),
       attachmentId: dto.attachmentId ?? null,
       createdBy: user.userId,
@@ -91,7 +91,7 @@ export class BoardsService {
     await this.db.transaction(async (manager) => {
       const row = await this.active(user, boardId, manager, true);
       this.documentPolicy.assertOwner(row, user.userId);
-      row.title = this.text(dto.title, '제목', 200);
+      row.boardName = this.text(dto.boardName, '제목', 200);
       row.content = this.text(dto.content, '본문', 50000);
       if (dto.attachmentId !== undefined) row.attachmentId = dto.attachmentId;
       this.audit(user, row);

@@ -14,10 +14,10 @@ import type { FormMode } from '@/shared/types/form'
 
 interface SiteFormState {
   siteId: string
-  name: string
+  siteName: string
 }
 
-const emptyForm: SiteFormState = { siteId: '', name: '' }
+const emptyForm: SiteFormState = { siteId: '', siteName: '' }
 
 export function SiteFormPage({ mode }: { mode: FormMode }) {
   const navigate = useNavigate()
@@ -39,7 +39,7 @@ export function SiteFormPage({ mode }: { mode: FormMode }) {
     getSite(id)
       .then((row) => {
         if (active) {
-          const loaded = { siteId: row.siteId, name: row.name }
+          const loaded = { siteId: row.siteId, siteName: row.siteName }
           setForm(loaded)
           setSavedForm(JSON.stringify(loaded))
         }
@@ -80,9 +80,9 @@ export function SiteFormPage({ mode }: { mode: FormMode }) {
     try {
       const saved =
         mode !== 'create' && id
-          ? await updateSite(id, { name: form.name })
+          ? await updateSite(id, { siteName: form.siteName })
           : await createSite({ ...form })
-      const loaded = { siteId: saved.siteId, name: saved.name }
+      const loaded = { siteId: saved.siteId, siteName: saved.siteName }
       setForm(loaded)
       setSavedForm(JSON.stringify(loaded))
       navigate(`/sites/${encodeURIComponent(saved.siteId)}`, {
@@ -137,7 +137,7 @@ export function SiteFormPage({ mode }: { mode: FormMode }) {
                 title: '사업장',
                 fields: [
                   ['사업장코드', form.siteId],
-                  ['사업장명', form.name],
+                  ['사업장명', form.siteName],
                 ],
               })
             }
@@ -190,11 +190,11 @@ export function SiteFormPage({ mode }: { mode: FormMode }) {
           </Field>
           <Field label="사업장명" required>
             <Input
-              value={form.name}
+              value={form.siteName}
               required
               maxLength={100}
               disabled={readOnly || isLoading}
-              onChange={(event) => update('name', event.target.value)}
+              onChange={(event) => update('siteName', event.target.value)}
             />
           </Field>
         </div>

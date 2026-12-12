@@ -100,7 +100,7 @@ export function UserLookupInput({ value, onChange, onSelect }: Props) {
               <span className="font-medium text-slate-900">{user.userName}</span>{' '}
               <span className="text-slate-500">({user.userId})</span>
               <span className="ml-2 text-slate-500">
-                {[user.deptName, user.title, user.position].filter(Boolean).join(' / ')}
+                {[user.deptName, user.userTitle, user.position].filter(Boolean).join(' / ')}
               </span>
             </li>
           ))}

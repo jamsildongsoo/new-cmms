@@ -1,7 +1,7 @@
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class UpdateMaterialDto {
-  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(150) name?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(150) materialName?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(50) typeCode?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(30) baseUnit?: string;
   @IsOptional() @IsString() spec?: string | null;

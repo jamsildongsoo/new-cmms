@@ -93,7 +93,7 @@ export function ApprovalFormPage({ mode }: { mode: FormMode }) {
           ...(prefill && {
             refModule: prefill.refModule,
             refId: prefill.refId,
-            title: prefill.title,
+            approvalName: prefill.approvalName,
             contentJson: prefill.contentJson,
             attachmentId: prefill.attachmentId ?? null,
             sourceAttachmentIds: prefill.sourceAttachmentIds,
@@ -103,7 +103,7 @@ export function ApprovalFormPage({ mode }: { mode: FormMode }) {
                 userName: step.userId,
                 deptId: '',
                 deptName: '',
-                title: '',
+                userTitle: '',
                 position: '',
               })),
             }),
@@ -175,7 +175,7 @@ function ApprovalEditor({
     if (isSaving || isAttachmentBusy || !formRef.current?.reportValidity()) {
       return
     }
-    if (!form.title.trim()) {
+    if (!form.approvalName.trim()) {
       setError('제목을 입력해 주세요.')
       return
     }
@@ -253,7 +253,7 @@ function ApprovalEditor({
             disabled={mode === 'create' || isSaving || isAttachmentBusy}
             onClick={() =>
               printDocument({
-                title: form.title,
+                title: form.approvalName,
                 fields: [
                   ['문서번호', form.approvalId],
                   ['관리번호', form.documentNo],
@@ -310,10 +310,10 @@ function ApprovalEditor({
         <div className="grid grid-cols-12 gap-3">
           <Field label="제목" required className="col-span-10 min-w-0">
             <Input
-              value={form.title}
+              value={form.approvalName}
               disabled={isPermitApproval}
               required
-              onChange={(event) => patch({ title: event.target.value })}
+              onChange={(event) => patch({ approvalName: event.target.value })}
               autoFocus
             />
           </Field>
@@ -493,7 +493,7 @@ function ApprovalView({
     <section className="document-form space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
-          <span className="break-words">{approval.title}</span>
+          <span className="break-words">{approval.approvalName}</span>
           <StatusBadge status={approval.status} />
         </h1>
         <div className="page-actions">
@@ -614,7 +614,7 @@ function ApprovalView({
                           {step.userName || step.userId}
                         </div>
                         <div className="text-slate-500">
-                          {[step.deptName, step.title, step.position]
+                          {[step.deptName, step.userTitle, step.position]
                             .filter(Boolean)
                             .join(' / ')}
                         </div>

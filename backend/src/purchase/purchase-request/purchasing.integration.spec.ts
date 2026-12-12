@@ -19,18 +19,18 @@ import { MaterialService } from '../../inventory/material/material.service';
 import { CodeValidationService } from '../../codes/code-validation.service';
 it('rejects repeated document UUID creation without changing the saved document', async () => {
   const id = randomUUID();
-  await requestService.save(actor, id, { title: '원본', items: [] }, true);
+  await requestService.save(actor, id, { purchaseRequestName: '원본', items: [] }, true);
   await expect(
-    requestService.save(actor, id, { title: '덮어쓰기 시도', items: [] }, true),
+    requestService.save(actor, id, { purchaseRequestName: '덮어쓰기 시도', items: [] }, true),
   ).rejects.toThrow('이미 존재');
-  expect((await requestService.findOne(actor, id)).title).toBe('원본');
+  expect((await requestService.findOne(actor, id)).purchaseRequestName).toBe('원본');
 });
 it('manages company-wide vendors with audit fields, pagination and soft deletion', async () => {
   const vendors = new VendorService(db.getRepository(Vendor));
   const other = { ...actor, companyId: 'OTHER' };
   const created = await vendors.create(actor, {
     vendorId: 'V1',
-    name: '공급업체',
+    vendorName: '공급업체',
     registrationNumber: '123-45-67890',
   });
   expect(created).toMatchObject({
@@ -38,27 +38,27 @@ it('manages company-wide vendors with audit fields, pagination and soft deletion
     createdBy: 'owner',
     deleteYn: 'N',
   });
-  await vendors.create(other, { vendorId: 'V1', name: '다른 회사 거래처' });
+  await vendors.create(other, { vendorId: 'V1', vendorName: '다른 회사 거래처' });
   expect(
-    (await vendors.list(actor, { search: '67890', page: 1, limit: 1 })).total,
+    (await vendors.list(actor, { searchType: 'registrationNumber', searchVal: '67890', page: 1, limit: 1 })).total,
   ).toBe(1);
   await expect(vendors.get(other, 'MISSING')).rejects.toThrow();
   const manager = { ...actor, userId: 'manager' };
   const updated = await vendors.update(manager, 'V1', {
-    name: '새 거래처명',
+    vendorName: '새 거래처명',
     phoneNumber: '02-1234-5678',
   });
   expect(updated.updatedBy).toBe('manager');
   expect(updated.registrationNumber).toBe('123-45-67890');
   expect(
-    (await vendors.update(manager, 'V1', { phoneNumber: '02-9999-9999' })).name,
+    (await vendors.update(manager, 'V1', { phoneNumber: '02-9999-9999' })).vendorName,
   ).toBe('새 거래처명');
-  await expect(vendors.update(manager, 'V1', { name: '  ' })).rejects.toThrow();
+  await expect(vendors.update(manager, 'V1', { vendorName: '  ' })).rejects.toThrow();
   await vendors.remove(manager, 'V1');
   expect((await vendors.list(actor)).total).toBe(0);
-  expect((await vendors.get(other, 'V1')).name).toBe('다른 회사 거래처');
+  expect((await vendors.get(other, 'V1')).vendorName).toBe('다른 회사 거래처');
   await expect(
-    vendors.create(actor, { vendorId: 'V1', name: '번호 재사용' }),
+    vendors.create(actor, { vendorId: 'V1', vendorName: '번호 재사용' }),
   ).rejects.toThrow();
   await expect(vendors.get(actor, 'V1')).rejects.toThrow();
 });
@@ -66,14 +66,14 @@ it('reads active vendor details and preserves the stored ID without resolving a 
   const vendors = new VendorService(db.getRepository(Vendor));
   await vendors.create(actor, {
     vendorId: 'V1',
-    name: '최초 공급처',
+    vendorName: '최초 공급처',
     contactName: '원 담당자',
     phoneNumber: '111',
   });
   const id = randomUUID();
   const dto = {
     toSiteId: 'S1',
-    title: '거래처 발주',
+    purchaseOrderName: '거래처 발주',
     vendorId: 'V1',
     orderDate: '20260301',
     items: [{ materialId: 'M1', quantity: '2', unitPrice: '10' }],
@@ -82,13 +82,13 @@ it('reads active vendor details and preserves the stored ID without resolving a 
   expect(order).toMatchObject({
     vendorId: 'V1',
     vendor: {
-      name: '최초 공급처',
+      vendorName: '최초 공급처',
       contactName: '원 담당자',
       phoneNumber: '111',
     },
   });
   await vendors.update(actor, 'V1', {
-    name: '변경 공급처',
+    vendorName: '변경 공급처',
     phoneNumber: '222',
   });
   expect(await vendors.deletionInfo(actor, 'V1')).toEqual({
@@ -104,7 +104,7 @@ it('reads active vendor details and preserves the stored ID without resolving a 
     vendor: null,
   });
   expect((await orderService.findAll(actor)).items).toEqual([
-    expect.objectContaining({ orderId: id, title: dto.title }),
+    expect.objectContaining({ orderId: id, purchaseOrderName: dto.purchaseOrderName }),
   ]);
   const persisted = await db
     .getRepository(PurchaseOrder)
@@ -119,7 +119,7 @@ it('reads active vendor details and preserves the stored ID without resolving a 
   ).rejects.toThrow('거래처');
   await vendors.create(actor, {
     vendorId: 'V3',
-    name: '새 업체',
+    vendorName: '새 업체',
     phoneNumber: '333',
   });
   const changed = await orderService.save(
@@ -130,11 +130,11 @@ it('reads active vendor details and preserves the stored ID without resolving a 
   );
   expect(changed).toMatchObject({
     vendorId: 'V3',
-    vendor: { name: '새 업체', phoneNumber: '333' },
+    vendor: { vendorName: '새 업체', phoneNumber: '333' },
   });
   await vendors.create(
     { ...actor, companyId: 'OTHER' },
-    { vendorId: 'V2', name: '다른 회사' },
+    { vendorId: 'V2', vendorName: '다른 회사' },
   );
   await expect(
     orderService.save(actor, randomUUID(), { ...dto, vendorId: 'V2' }, true),
@@ -142,7 +142,7 @@ it('reads active vendor details and preserves the stored ID without resolving a 
 });
 it('rejects unregistered suppliers on save and legacy orders on submission', async () => {
   const dto = {
-    title: '미등록 업체',
+    purchaseOrderName: '미등록 업체',
     toSiteId: 'S1',
     orderDate: '20260301',
     items: [{ materialId: 'M1', quantity: '1', unitPrice: '10' }],
@@ -153,7 +153,7 @@ it('rejects unregistered suppliers on save and legacy orders on submission', asy
     ).rejects.toThrow('거래처');
   await new VendorService(db.getRepository(Vendor)).create(actor, {
     vendorId: 'V1',
-    name: '등록 업체',
+    vendorName: '등록 업체',
   });
   const id = randomUUID();
   await orderService.save(actor, id, { ...dto, vendorId: 'V1' }, true);
@@ -174,7 +174,7 @@ it('stores requests without monetary fields and starts order pricing independent
   expect(request.items[0]).not.toHaveProperty('amount');
   const preview = await orderService.preview(actor, request.requestId);
   expect(preview.items[0]).toMatchObject({
-    quantity: '2.000000',
+    quantity: '2.00',
     unitPrice: null,
     amount: null,
   });
@@ -191,7 +191,7 @@ it('blocks base-unit changes after stock history while allowing other master edi
   await expect(
     materials.update(actor, 'M1', { baseUnit: 'BOX' }),
   ).rejects.toThrow('기본 단위');
-  await materials.update(actor, 'M1', { name: '변경된 명칭' });
+  await materials.update(actor, 'M1', { materialName: '변경된 명칭' });
   expect((await inventory.list(actor)).items[0].status).toBe('C');
 });
 it('blocks base-unit changes after approved purchasing history', async () => {
@@ -210,11 +210,11 @@ it('copies a single request, allows item edits, repeated orders and history afte
   expect(Number(preview.items[0].quantity)).toBe(10);
   await new VendorService(db.getRepository(Vendor)).create(actor, {
     vendorId: 'DEFAULT',
-    name: '공급처',
+    vendorName: '공급처',
   });
   const dto = {
     toSiteId: 'S1',
-    title: '수정 발주',
+    purchaseOrderName: '수정 발주',
     orderDate: '20260302',
     vendorId: 'DEFAULT',
     refModule: 'PURREQ',
@@ -229,7 +229,7 @@ it('copies a single request, allows item edits, repeated orders and history afte
     refModule: 'PURREQ',
     refId: source.requestId,
     totalAmount: '48',
-    items: [{ quantity: '4.000000', spec: '수정 규격' }],
+    items: [{ quantity: '4.00', spec: '수정 규격' }],
   });
   expect(saved).not.toHaveProperty('allocations');
   await orderService.assertCanSubmit(actor, id);
@@ -274,7 +274,7 @@ it('copies a single request, allows item edits, repeated orders and history afte
     false,
   );
   expect(detached.refId).toBeNull();
-  expect(detached.items[0].quantity).toBe('4.000000');
+  expect(detached.items[0].quantity).toBe('4.00');
   await expect(
     orderService.preview({ ...actor, companyId: 'OTHER' }, source.requestId),
   ).rejects.toThrow();
@@ -292,7 +292,7 @@ it('copies a single request, allows item edits, repeated orders and history afte
   ).rejects.toThrow('작성자');
   const draft = await requestService.create(actor, {
     requestId: randomUUID(),
-    title: '미완결 요청',
+    purchaseRequestName: '미완결 요청',
     items: [],
   });
   await expect(orderService.preview(actor, draft.requestId)).rejects.toThrow(
@@ -310,9 +310,9 @@ it('copies a single request, allows item edits, repeated orders and history afte
     .getRepository(PurchaseRequest)
     .update(
       { companyId: actor.companyId, requestId: source.requestId },
-      { title: '나중에 변경된 요청' },
+      { purchaseRequestName: '나중에 변경된 요청' },
     );
-  expect((await orderService.findOne(actor, duplicate.orderId)).title).toBe(
+  expect((await orderService.findOne(actor, duplicate.orderId)).purchaseOrderName).toBe(
     '수정 발주',
   );
 });
@@ -329,7 +329,7 @@ it('paginates purchase lists with literal search and keeps all confirmed referen
       Object.assign({}, template, {
         requestId: `PURREQ-${String(i).padStart(3, '0')}`,
         createdAt: time,
-        title: i === 0 ? '문자%_\\테스트' : '일반 요청',
+        purchaseRequestName: i === 0 ? '문자%_\\테스트' : '일반 요청',
         documentNo: `관리-${i}`,
       }),
     ),
@@ -346,12 +346,12 @@ it('paginates purchase lists with literal search and keeps all confirmed referen
     expect((await requestService.findAll(actor, { search })).total).toBe(1);
   await new VendorService(db.getRepository(Vendor)).create(actor, {
     vendorId: 'DEFAULT',
-    name: '공급처',
+    vendorName: '공급처',
   });
   const base = await orderService.save(
     actor,
     randomUUID(),
-    { toSiteId: 'S1', title: '발주', vendorId: 'DEFAULT', items: [] },
+    { toSiteId: 'S1', purchaseOrderName: '발주', vendorId: 'DEFAULT', items: [] },
     true,
   );
   await db.getRepository(PurchaseOrder).save(
@@ -360,7 +360,7 @@ it('paginates purchase lists with literal search and keeps all confirmed referen
         orderId: `PURORD-${String(i).padStart(3, '0')}`,
         createdAt: time,
         status: DocumentStatus.CONFIRMED,
-        title: i === 0 ? '발주%_\\문자' : '일반 발주',
+        purchaseOrderName: i === 0 ? '발주%_\\문자' : '일반 발주',
         documentNo: `발주관리-${i}`,
       }),
     ),
@@ -377,7 +377,7 @@ it('paginates purchase lists with literal search and keeps all confirmed referen
   expect((await inventory.options(actor)).orders).toHaveLength(24);
   expect((await orderService.options(actor)).requests).toHaveLength(25);
   const vendors = new VendorService(db.getRepository(Vendor));
-  await vendors.create(actor, { vendorId: 'SPECIAL', name: '거래처%_\\' });
+  await vendors.create(actor, { vendorId: 'SPECIAL', vendorName: '거래처%_\\' });
   for (const search of ['%', '_', '\\'])
     expect((await vendors.list(actor, { search })).total).toBe(1);
 });

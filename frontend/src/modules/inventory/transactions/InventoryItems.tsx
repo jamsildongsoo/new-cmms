@@ -10,8 +10,8 @@ import type { InventoryType, InventoryKind } from '../inventory.constant'
 
 function amountFor(quantity: string, unitPrice: string) {
   try {
-    const value = scaledDecimal(quantity, 6) * scaledDecimal(unitPrice, 8)
-    return ((value + 50000000000000n) / 100000000000000n).toString()
+    const value = scaledDecimal(quantity, 2) * scaledDecimal(unitPrice, 0)
+    return ((value + 50n) / 100n).toString()
   } catch {
     return '—'
   }
@@ -19,8 +19,8 @@ function amountFor(quantity: string, unitPrice: string) {
 
 function balancePrice(quantity: string, amount: string) {
   try {
-    const scaledQuantity = scaledDecimal(quantity, 6)
-    return scaledQuantity === 0n ? null : ((BigInt(amount) * 1000000n) / scaledQuantity).toString()
+    const scaledQuantity = scaledDecimal(quantity, 2)
+    return scaledQuantity === 0n ? null : ((BigInt(amount) * 100n) / scaledQuantity).toString()
   } catch {
     return null
   }
@@ -56,7 +56,7 @@ export function InventoryItems({
         {!readonly && !linked && <Button type="button" variant="secondary" disabled={disabled}
           onClick={() => setItems((rows) => [...rows, {
             itemId: crypto.randomUUID(), materialId: '', materialName: '', spec: null,
-            baseUnit: '', quantity: '1', unitPrice: '0', amount: '0', refItemId: null, note: null,
+            baseUnit: '', quantity: '1', unitPrice: '0', amount: '0', refItemId: null,
           }])}>품목 추가</Button>}
       </div>
       <div className="overflow-x-auto">
@@ -83,7 +83,7 @@ export function InventoryItems({
                         onChange={(value) => {
                           const material = options.materials.find((row) => row.materialId === value)
                           setItems((rows) => rows.map((row, rowIndex) => rowIndex === index ? {
-                            ...row, materialId: value, materialName: material?.name ?? '',
+                            ...row, materialId: value, materialName: material?.materialName ?? '',
                             spec: material?.spec ?? null, baseUnit: material?.baseUnit ?? '',
                           } : row))
                         }} />}
@@ -100,10 +100,11 @@ export function InventoryItems({
                     onChange={(event) => update('quantity', event.target.value)} />
                 </td>
                 {adjusting ? <td className="border p-1">
-                  {readonly ? item.amount : <Input required inputMode="numeric"
+                  {readonly ? item.amount : <Input required inputMode="numeric" maxLength={13}
                     aria-label={`${index + 1}행 금액 증감`} disabled={disabled}
                     value={item.amount} onChange={(event) => {
-                      if (/^-?\d*$/.test(event.target.value)) update('amount', event.target.value)
+                      if (/^-?\d*$/.test(event.target.value) && event.target.value.replace('-', '').length <= 12)
+                        update('amount', event.target.value)
                     }} />}
                 </td> : <>
                   <td className="border p-1">

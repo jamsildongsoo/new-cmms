@@ -7,7 +7,7 @@ import { http } from '@/shared/api/http'
 
 export type ApprovalBox =
   'submit' | 'pending' | 'processed' | 'closed' | 'reference'
-export type ApprovalSearchType = 'approvalId' | 'documentNo' | 'title' | 'submitterId'
+export type ApprovalSearchType = 'approvalId' | 'documentNo' | 'approvalName' | 'submitterId'
 
 export type { ApprovalStepType } from './approval.constant'
 
@@ -20,7 +20,7 @@ export interface ApprovalStep {
   userName: string | null
   deptId: string | null
   deptName: string | null
-  title: string | null
+  userTitle: string | null
   position: string | null
   status: ApprovalStepResult | null
   comment: string | null
@@ -32,15 +32,15 @@ export type ApprovalListItem = Pick<
   Approval,
   | 'approvalId'
   | 'documentNo'
-  | 'title'
+  | 'approvalName'
   | 'submitterId'
   | 'status'
   | 'submittedAt'
   | 'completedAt'
 > & {
-  submitterName: string | null
+  submitterUserName: string | null
   submitterDeptName: string | null
-  submitterTitle: string | null
+  submitterUserTitle: string | null
 }
 export interface ApprovalPage {
   items: ApprovalListItem[]
@@ -57,7 +57,7 @@ export interface Approval extends AuditFields {
   documentNo: string
   refModule: string | null
   refId: string | null
-  title: string
+  approvalName: string
   contentJson: unknown
   submitterId: string
   status: DocumentStatus
@@ -77,7 +77,7 @@ export interface ApprovalPayload {
   documentNo?: string
   refModule?: string | null
   refId?: string | null
-  title: string
+  approvalName: string
   contentJson: unknown
   attachmentId?: string | null
   steps: ApprovalStepPayload[]
@@ -93,7 +93,7 @@ export interface ApprovalUserInfo {
   userName: string
   deptId: string | null
   deptName: string | null
-  title: string | null
+  userTitle: string | null
   position: string | null
 }
 
@@ -117,7 +117,7 @@ export interface ApprovalActionPayload {
 
 export async function getApprovalBox(
   box: ApprovalBox,
-  params: { page: number; limit: number; search?: string; searchType?: ApprovalSearchType },
+  params: { page: number; limit: number; searchVal?: string; searchType?: ApprovalSearchType },
 ) {
   const response = await http.get<ApprovalPage>(`/approvals/boxes/${box}`, {
     params,

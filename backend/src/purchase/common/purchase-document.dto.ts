@@ -1,7 +1,7 @@
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 export class PurchaseDocumentFieldsDto {
   @IsOptional() @IsString() @MaxLength(50) documentNo?: string;
-  @IsString() @MaxLength(200) title: string;
+  @IsString() @MaxLength(200) purchaseOrderName: string;
   @IsOptional() @IsString() @MaxLength(30) siteId?: string | null;
   @IsOptional() @IsString() @MaxLength(30) deptId?: string | null;
   @IsOptional() @IsString() @MaxLength(50) requesterId?: string;

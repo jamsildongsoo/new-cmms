@@ -54,7 +54,7 @@ const permitStatusLabel = (status: string, request: boolean) =>
   })[status] ?? '상태 확인 필요'
 
 const emptyData: PermitData = {
-  title: '',
+  workPermitName: '',
   applicationDate: '',
   applicantType: 'INTERNAL',
   applicantName: '',
@@ -93,15 +93,16 @@ function PermitListView({ request = false }: { request?: boolean }) {
   const [rows, setRows] = useState<PermitListItem[]>([]),
     [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [searchType, setSearchType] = useState('title')
-  const [query, setQuery] = useState({ page: 1, search: '', searchType: 'title' })
+  const defaultSearchType = request ? 'workPermitRequestName' : 'workPermitName'
+  const [searchType, setSearchType] = useState(defaultSearchType)
+  const [query, setQuery] = useState({ page: 1, search: '', searchType: defaultSearchType })
   const [total, setTotal] = useState(0)
   const [limit, setLimit] = useState(20)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     let active = true
     permitApi
-      .list(base, { page: query.page, search: query.search || undefined, searchType: query.search ? query.searchType as 'id' | 'documentNo' | 'title' | 'createdBy' : undefined })
+      .list(base, { page: query.page, searchVal: query.search || undefined, searchType: query.search ? query.searchType as 'id' | 'documentNo' | 'workPermitName' | 'workPermitRequestName' | 'createdBy' : undefined })
       .then((data) => {
         if (!active) return
         setRows(data.items)
@@ -138,7 +139,7 @@ function PermitListView({ request = false }: { request?: boolean }) {
                   : ['문서번호', '허가명', '설비명', 'From', 'To', '사업장', '부서', '상태'],
                 rows: rows.map((r) => [
                   r.workPermitRequestId ?? r.workPermitId,
-                  r.title,
+                  request ? r.workPermitRequestName ?? '' : r.workPermitName ?? '',
                   r.equipmentName,
                   request ? r.requestDate : r.permitFrom,
                   ...(request ? [r.siteId, r.deptId, r.applicantName] : [r.permitTo, r.siteId, r.deptId]),
@@ -159,11 +160,11 @@ function PermitListView({ request = false }: { request?: boolean }) {
       </div>
       <TypedSearchForm
         options={[{ value: 'id', label: '문서번호' }, { value: 'documentNo', label: '관리번호' },
-          { value: 'title', label: '작업명' }, { value: 'createdBy', label: '작성자' }]}
+          { value: defaultSearchType, label: '작업명' }, { value: 'createdBy', label: '작성자' }]}
         searchType={searchType} onSearchTypeChange={setSearchType}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={(event) => { event.preventDefault(); setLoading(true); setQuery({ page: 1, search: search.trim(), searchType }) }}
-        onReset={() => { setSearch(''); setSearchType('title'); setLoading(true); setQuery({ page: 1, search: '', searchType: 'title' }) }}
+        onReset={() => { setSearch(''); setSearchType(defaultSearchType); setLoading(true); setQuery({ page: 1, search: '', searchType: defaultSearchType }) }}
       />
       {error && <p role="alert">{error}</p>}
       <DataTable<PermitListItem>
@@ -185,14 +186,14 @@ function PermitListView({ request = false }: { request?: boolean }) {
             render: (r) => r.workPermitRequestId ?? r.workPermitId,
           },
           {
-            key: 'title',
+            key: request ? 'workPermitRequestName' : 'workPermitName',
             label: request ? '요청명' : '허가명',
             render: (r) => (
               <Link
                 className="text-blue-700 underline"
                 to={`${base}/${request ? r.workPermitRequestId : r.workPermitId}`}
               >
-                {r.title}
+                {request ? r.workPermitRequestName : r.workPermitName}
               </Link>
             ),
           },
@@ -276,7 +277,7 @@ function Editor({
       sites: [],
       departments: [],
       templates: [],
-      names: {},
+      permitTypeNames: {},
       users: [],
     }),
     [organizationOptions, setOrganizationOptions] = useState<PermitOrganizationOptions>({ sites: [], departments: [] }),
@@ -421,7 +422,7 @@ function Editor({
         else {
           await validatePermitPrint(
             saved,
-            options.names,
+            options.permitTypeNames,
             Object.fromEntries(
               options.users.map((u) => [u.value, u.label]),
             ),
@@ -493,7 +494,7 @@ function Editor({
       ).data
       await printPermit(
         result.permit,
-        options.names,
+        options.permitTypeNames,
         result.approvals,
         Object.fromEntries(options.users.map((u) => [u.value, u.label])),
       )
@@ -573,8 +574,8 @@ function Editor({
           value={row?.workPermitRequestId ?? row?.workPermitId} documentNo={documentNo}
           onDocumentNoChange={(value) => setNo(value)} disabled={disabled} readOnly={readOnly} /></div>
         <Field label="작업명" required className="col-span-6 min-w-0">
-          <Input required maxLength={100} value={data.title} disabled={disabled}
-            onChange={(e) => setData((d) => ({ ...d, title: e.target.value }))} />
+          <Input required maxLength={100} value={data.workPermitName} disabled={disabled}
+            onChange={(e) => setData((d) => ({ ...d, workPermitName: e.target.value }))} />
         </Field>
       </div>
       {error && (
@@ -679,7 +680,7 @@ function Editor({
             <Input readOnly value={source?.workPermitRequestId ?? row?.refId ?? ''} />
           </Field>
           <Field label="참조 허가요청명" className="order-5 col-span-9 min-w-0">
-            <Input readOnly value={source?.data.title ?? ''} />
+            <Input readOnly value={source?.data.workPermitName ?? ''} />
           </Field>
         </>}
       </div>
@@ -719,7 +720,7 @@ function Editor({
                       )
                   }}
                 />{' '}
-                {options.names[t.type]}
+                {options.permitTypeNames[t.type]}
               </label>
             ))}
           </div>
@@ -728,7 +729,7 @@ function Editor({
               key={s.type}
               className="grid grid-cols-12 gap-2 border p-2"
             >
-              <h3 className="col-span-12">{options.names[s.type]}</h3>
+              <h3 className="col-span-12">{options.permitTypeNames[s.type]}</h3>
               {(
                 [
                   ['safetyRequirements', '안전조치요구사항', 100],

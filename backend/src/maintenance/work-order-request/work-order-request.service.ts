@@ -61,7 +61,7 @@ export class WorkRequestService {
     const query = this.scoped(user).select([
       'wr.workRequestId',
       'wr.documentNo',
-      'wr.title',
+      'wr.workRequestName',
       'wr.equipmentId',
       'wr.priorityCode',
       'wr.siteId',
@@ -69,7 +69,7 @@ export class WorkRequestService {
       'wr.requesterId',
       'wr.status',
     ]);
-    applyTypedSearch(query, filter.search, filter.searchType, { id: 'wr.workRequestId', documentNo: 'wr.documentNo', title: 'wr.title', equipmentId: 'wr.equipmentId', createdBy: 'wr.createdBy' }, ['wr.workRequestId', 'wr.documentNo', 'wr.title', 'wr.equipmentId']);
+    applyTypedSearch(query, filter.searchType, filter.searchVal, { id: 'wr.workRequestId', documentNo: 'wr.documentNo', workRequestName: 'wr.workRequestName', equipmentId: 'wr.equipmentId', createdBy: 'wr.createdBy' });
     const [rows, total] = await query
       .orderBy('wr.createdAt', 'DESC')
       .addOrderBy('wr.workRequestId', 'DESC')
@@ -81,7 +81,7 @@ export class WorkRequestService {
         ({
           workRequestId,
           documentNo,
-          title,
+          workRequestName,
           equipmentId,
           priorityCode,
           siteId,
@@ -91,7 +91,7 @@ export class WorkRequestService {
         }) => ({
           workRequestId,
           documentNo,
-          title,
+          workRequestName,
           equipmentId,
           priorityCode,
           siteId,
@@ -121,7 +121,7 @@ export class WorkRequestService {
       return [];
     return this.scoped(user)
       .andWhere('wr.status = :status', { status: DocumentStatus.CONFIRMED })
-      .select(['wr.workRequestId', 'wr.documentNo', 'wr.title', 'wr.status'])
+      .select(['wr.workRequestId', 'wr.documentNo', 'wr.workRequestName', 'wr.status'])
       .orderBy('wr.createdAt', 'DESC')
       .getMany();
   }
@@ -140,7 +140,6 @@ export class WorkRequestService {
     return request;
   }
   async getOptions(user: UserContext) {
-    this.scoped(user);
     // frontend/src/modules/maintenance/work-order-request/priority.ts의 상·중·하는 참고값이다.
     // 우선순위 목록은 프런트에서 관리하고 백엔드에서 공통코드 검증하지 않는다.
     const [equipment, sites, departments, users] = await Promise.all([
@@ -150,12 +149,12 @@ export class WorkRequestService {
       this.repository.manager.getRepository(User).find({ where: { companyId: user.companyId, deleteYn: 'N' } }),
     ]);
     return {
-      sites: sites.map(({ siteId, name }) => ({ value: siteId, label: name })),
-      departments: departments.map(({ deptId, name }) => ({ value: deptId, label: name })),
-      users: users.map(({ userId, name }) => ({ value: userId, label: name })),
-      equipment: equipment.map(({ equipmentId, name }) => ({
+      sites: sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName })),
+      departments: departments.map(({ deptId, deptName }) => ({ value: deptId, label: deptName })),
+      users: users.map(({ userId, userName }) => ({ value: userId, label: userName })),
+      equipment: equipment.map(({ equipmentId, equipmentName }) => ({
         value: equipmentId,
-        label: name,
+        label: equipmentName,
       })),
       siteId: user.siteId!,
       deptId: user.deptId || null,
@@ -190,7 +189,7 @@ export class WorkRequestService {
       .select([
         'wo.workOrderId',
         'wo.documentNo',
-        'wo.title',
+        'wo.workOrderName',
         'wo.status',
         'wo.workDate',
       ])
@@ -211,7 +210,7 @@ export class WorkRequestService {
         companyId: user.companyId,
         workRequestId: dto.workRequestId,
         documentNo: dto.documentNo?.trim() ?? '',
-        title: this.required(dto.title, 'title'),
+        workRequestName: this.required(dto.workRequestName, 'workRequestName'),
         equipmentId: this.required(dto.equipmentId, 'equipmentId'),
         occurredDate: this.date(dto.occurredDate),
         content: this.required(dto.content, 'content'),
@@ -229,12 +228,13 @@ export class WorkRequestService {
   }
   async update(user: UserContext, id: string, dto: UpdateWorkRequestDto) {
     const row = await this.findOne(user, id);
-    this.editable(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     if (dto.equipmentId !== undefined) {
       await this.checkEquipment(user.companyId, dto.equipmentId);
       row.equipmentId = this.required(dto.equipmentId, 'equipmentId');
     }
-    if (dto.title !== undefined) row.title = this.required(dto.title, 'title');
+    if (dto.workRequestName !== undefined) row.workRequestName = this.required(dto.workRequestName, 'workRequestName');
     if (dto.content !== undefined)
       row.content = this.required(dto.content, 'content');
     if (dto.occurredDate !== undefined)
@@ -252,14 +252,17 @@ export class WorkRequestService {
   }
   async remove(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    this.editable(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     row.deleteYn = 'Y';
     row.updatedBy = user.userId;
     row.updatedAt = new Date();
     return this.repository.save(row);
   }
   async assertCanSubmit(user: UserContext, id: string) {
-    this.editable(user, await this.findOne(user, id));
+    const row = await this.findOne(user, id);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
   }
   async syncApprovalStatus(
     companyId: string,
@@ -277,10 +280,6 @@ export class WorkRequestService {
     row.updatedBy = updatedBy;
     row.updatedAt = new Date();
     await this.repository.save(row);
-  }
-  private editable(user: UserContext, row: WorkRequest) {
-    this.documentPolicy.assertDraft(row);
-    this.documentPolicy.assertOwner(row, user.userId);
   }
   private required(value: string | undefined, field: string) {
     if (typeof value !== 'string' || !value.trim())

@@ -196,7 +196,7 @@ beforeAll(async () => {
         companyId,
         deptId,
         parentDeptId,
-        name: deptId,
+        deptName: deptId,
         createdBy: 'owner',
       });
     for (const document of documents)
@@ -304,7 +304,7 @@ it('stores the PM selected department, server site and audit fields without vali
     pmId: 'NEW',
     inspectionDate: '20261115',
     equipmentId: 'EQ',
-    title: '점검',
+    pmName: '점검',
     deptId: 'D2',
   });
   expect(saved).toMatchObject({
@@ -320,7 +320,7 @@ it('stores the PM selected department, server site and audit fields without vali
     pmId: 'OUTSIDE',
     inspectionDate: '20261115',
     equipmentId: 'EQ',
-    title: '범위 밖 입력',
+    pmName: '범위 밖 입력',
     deptId: 'D3',
   });
   await expect(pm.findOne(user, 'OUTSIDE')).rejects.toMatchObject({
@@ -337,7 +337,7 @@ it('paginates PM summaries with company isolation and literal document/equipment
       companyId: 'C',
       pmId: `PM-${String(i).padStart(3, '0')}`,
       documentNo: i === 0 ? '관리%_번호' : '',
-      title: `점검 ${i}`,
+      pmName: `점검 ${i}`,
       equipmentId: i === 1 ? 'EQ-SPECIAL' : 'EQ',
       siteId: 'S1',
       deptId: 'D1',
@@ -361,12 +361,12 @@ it('paginates PM summaries with company isolation and literal document/equipment
   expect(first.items[0].pmId).toBe('PM-021');
   expect(first.items[0]).not.toHaveProperty('content');
   expect(first.items[0]).not.toHaveProperty('items');
-  for (const search of ['관리%_', 'PM-000'])
-    expect((await pm.findAll(user, { search })).total).toBe(1);
-  expect((await pm.findAll(user, { search: 'EQ-SPECIAL' })).items[0].pmId).toBe(
+  for (const [searchType, searchVal] of [['documentNo', '관리%_'], ['pmId', 'PM-000']] as const)
+    expect((await pm.findAll(user, { searchType, searchVal })).total).toBe(1);
+  expect((await pm.findAll(user, { searchType: 'equipmentId', searchVal: 'EQ-SPECIAL' })).items[0].pmId).toBe(
     'PM-001',
   );
-  expect((await pm.findAll(actor(), { search: 'EQ-SPECIAL' })).total).toBe(0);
+  expect((await pm.findAll(actor(), { searchType: 'equipmentId', searchVal: 'EQ-SPECIAL' })).total).toBe(0);
 });
 
 it('matches PM varchar DTO lengths and requires real inspection date input', () => {
@@ -393,7 +393,7 @@ it('matches PM varchar DTO lengths and requires real inspection date input', () 
         continue;
       const errors = validateSync(
         plainToInstance(dto, {
-          title: '점검',
+      pmName: '점검',
           equipmentId: 'EQ',
           inspectionDate: '20261115',
           [column.propertyName]: 'x'.repeat(Number(column.length) + 1),
@@ -408,7 +408,7 @@ it('matches PM varchar DTO lengths and requires real inspection date input', () 
     expect(
       validateSync(
         plainToInstance(CreatePreventiveMaintenanceDto, {
-          title: '점검',
+          pmName: '점검',
           equipmentId: 'EQ',
           inspectionDate,
         }),
@@ -437,7 +437,6 @@ it('paginates request and order summaries with literal four-field search and pre
     const common = {
       companyId: 'LIST',
       documentNo: i === 0 ? '관리%_번호' : '',
-      title: `테스트 ${i}`,
       equipmentId: i === 1 ? 'EQ-SPECIAL' : 'EQ',
       siteId: 'S1',
       deptId: 'D1',
@@ -450,18 +449,20 @@ it('paginates request and order summaries with literal four-field search and pre
     };
     await seed(WorkRequest, {
       ...common,
+      workRequestName: `의뢰 ${i}`,
       workRequestId: `REQ-${String(i).padStart(3, '0')}`,
       occurredDate: '20261115',
     });
     await seed(WorkOrder, {
       ...common,
+      workOrderName: `작업 ${i}`,
       workOrderId: `ORD-${String(i).padStart(3, '0')}`,
       orderKind: i % 2 ? 'ACTUAL' : 'PLAN',
       workDate: '20261115',
       laborItems: [],
       materials: [
         {
-          name: '자재',
+          materialName: '자재',
           spec: '',
           quantity: 2,
           unit: 'EA',
@@ -483,10 +484,10 @@ it('paginates request and order summaries with literal four-field search and pre
     expect(second.items).toHaveLength(2);
     expect(first.items[0]).not.toHaveProperty('content');
     expect(first.items[0]).not.toHaveProperty('note');
-    expect((await api.findAll(user, { search: '없는문서' })).total).toBe(0);
-    for (const search of ['관리%_', `${prefix}-000`, 'EQ-SPECIAL'])
-      expect((await api.findAll(user, { search })).total).toBe(1);
-    expect((await api.findAll(actor(), { search: 'EQ-SPECIAL' })).total).toBe(
+    expect((await api.findAll(user, { searchType: 'id', searchVal: '없는문서' })).total).toBe(0);
+    for (const [searchType, searchVal] of [['documentNo', '관리%_'], ['id', `${prefix}-000`], ['equipmentId', 'EQ-SPECIAL']] as const)
+      expect((await api.findAll(user, { searchType, searchVal })).total).toBe(1);
+    expect((await api.findAll(actor(), { searchType: 'equipmentId', searchVal: 'EQ-SPECIAL' })).total).toBe(
       0,
     );
   }
@@ -533,7 +534,7 @@ it('only offers confirmed plans and checks their status again when submitting an
   const input = {
     workOrderId: 'ACTUAL',
     orderKind: 'ACTUAL' as const,
-    title: '실적',
+    workOrderName: '실적',
     equipmentId: 'EQ',
     workDate: '20261115',
     refModule: 'WRKORD',
@@ -562,7 +563,7 @@ it('paginates permit summaries and searches IDs, management numbers and titles b
       companyId: 'PERMLIST',
       documentNo: i === 0 ? '관리%_번호' : '',
       data: {
-        title: `허가 ${i}`,
+        workPermitName: `허가 ${i}`,
         applicantName: '신청자',
         equipmentNo: '검색제외설비',
       },
@@ -598,12 +599,12 @@ it('paginates permit summaries and searches IDs, management numbers and titles b
     ).toHaveLength(2);
     expect(first.items[0]).not.toHaveProperty('data');
     expect(first.items[0]).not.toHaveProperty('sections');
-    for (const search of ['관리%_', id])
-      expect((await service.findAll(user, { search })).total).toBe(1);
+    for (const [searchType, searchVal] of [['documentNo', '관리%_'], ['id', id]] as const)
+      expect((await service.findAll(user, { searchType, searchVal })).total).toBe(1);
     expect(
-      (await service.findAll(user, { search: '검색제외설비' })).total,
+      (await service.findAll(user, { searchType: 'workPermitName', searchVal: '검색제외설비' })).total,
     ).toBe(0);
-    expect((await service.findAll(actor(), { search: id })).total).toBe(0);
+    expect((await service.findAll(actor(), { searchType: 'id', searchVal: id })).total).toBe(0);
   }
 });
 
@@ -611,13 +612,13 @@ it('keeps deleted permit issuer IDs without resolving names until the same-compa
   await seed(User, {
     companyId: 'HISTORY',
     userId: 'OLD',
-    name: '과거 발급자',
+    userName: '과거 발급자',
     deleteYn: 'Y',
   });
   await seed(User, {
     companyId: 'OTHER',
     userId: 'OLD',
-    name: '다른 회사 이름',
+    userName: '다른 회사 이름',
     deleteYn: 'N',
   });
   await seed(WorkPermit, {

@@ -12,11 +12,10 @@ export class PurchaseRequestItemDto {
   @IsOptional() @IsUUID() itemId?: string;
   @IsString() @MaxLength(50) materialId: string;
   @IsString() quantity: string;
-  @IsOptional() @IsString() note?: string | null;
 }
 export class PurchaseRequestSaveDto {
   @IsOptional() @IsString() @MaxLength(50) documentNo?: string;
-  @IsString() @MaxLength(200) title: string;
+  @IsString() @MaxLength(200) purchaseRequestName: string;
   @IsOptional() @IsString() @MaxLength(30) siteId?: string | null;
   @IsOptional() @IsString() @MaxLength(30) deptId?: string | null;
   @IsOptional() @IsString() @MaxLength(50) requesterId?: string;

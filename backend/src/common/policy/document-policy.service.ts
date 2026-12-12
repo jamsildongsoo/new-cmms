@@ -49,7 +49,7 @@ export class DocumentPolicyService {
     throw new ForbiddenException('Inventory access scope or affiliation is missing');
   }
 
-  assertStatus(document: DocumentWithPolicyFields, expected: string): void {
+  assertStatus(document: DocumentWithPolicyFields, expected: DocumentStatus): void {
     if (document.status !== expected) {
       throw new ConflictException(
         expected === DocumentStatus.DRAFT

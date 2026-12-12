@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/http'
 import type { AuditFields } from '@/shared/types/audit'
 export interface VendorFields {
-  name: string
+  vendorName: string
   registrationNumber: string | null
   representativeName: string | null
   contactName: string | null
@@ -15,15 +15,16 @@ export interface Vendor extends VendorFields, AuditFields {
   vendorId: string
   deleteYn: string
 }
+export type VendorSearchType = 'vendorId' | 'vendorName' | 'registrationNumber'
 export const vendorApi = {
-  list: async (params: { page: number; search: string; searchType?: string }) =>
+  list: async (params: { page: number; searchVal?: string; searchType?: VendorSearchType }) =>
     (
       await http.get<{
         items: Vendor[]
         total: number
         page: number
         limit: number
-      }>('/vendor', { params })
+      }>('/vendor', { params: { ...params, searchType: params.searchVal?.trim() ? params.searchType : undefined, searchVal: params.searchVal?.trim() || undefined } })
     ).data,
   get: async (id: string) =>
     (await http.get<Vendor>(`/vendor/${encodeURIComponent(id)}`)).data,

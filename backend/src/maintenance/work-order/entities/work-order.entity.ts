@@ -14,7 +14,7 @@ export class WorkOrder extends AuditEntity {
   documentNo: string;
 
   @Column({ type: 'varchar', length: 200 })
-  title: string;
+  workOrderName: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   refModule: string | null;

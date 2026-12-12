@@ -62,8 +62,8 @@ export class StockQueryService {
       }),
     ]);
     return {
-      sites: sites.map((site) => ({ value: site.siteId, label: site.name })),
-      warehouses: warehouses.map((warehouse) => ({ siteId: warehouse.siteId, value: warehouse.warehouseId, label: warehouse.name })),
+      sites: sites.map((site) => ({ value: site.siteId, label: site.siteName })),
+      warehouses: warehouses.map((warehouse) => ({ siteId: warehouse.siteId, value: warehouse.warehouseId, label: warehouse.warehouseName })),
     };
   }
   async balances(user: UserContext, filter: InventorySearchDto = {}) {
@@ -89,7 +89,7 @@ export class StockQueryService {
     const materialById = new Map(materials.map((material) => [material.materialId, material]));
     const warehouses = balances.map((b) =>
       Object.assign({}, b, {
-        materialName: materialById.get(b.materialId)?.name ?? b.materialId,
+        materialName: materialById.get(b.materialId)?.materialName ?? b.materialId,
         baseUnit: materialById.get(b.materialId)?.baseUnit ?? '',
         averagePrice:
           qty(b.quantity) === 0n

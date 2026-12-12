@@ -38,11 +38,11 @@ export function CompaniesPage() {
     setIsSaving(true)
     setError(null)
     try {
-      const { name, registrationNumber, contactName, phoneNumber, note } =
+      const { companyName, registrationNumber, contactName, phoneNumber, note } =
         company
       setCompany(
         await updateCompany({
-          name,
+          companyName,
           registrationNumber,
           contactName,
           phoneNumber,
@@ -75,7 +75,7 @@ export function CompaniesPage() {
                 title: '회사 정보',
                 fields: [
                   ['회사코드', company.companyId],
-                  ['회사명', company.name],
+                  ['회사명', company.companyName],
                   ['사업자번호', company.registrationNumber],
                   ['담당자', company.contactName],
                   ['연락처', company.phoneNumber],
@@ -123,10 +123,10 @@ export function CompaniesPage() {
             <Field label="회사명" required>
               <Input
                 required
-                value={company.name}
+                value={company.companyName}
                 maxLength={100}
                 disabled={!editing || isSaving}
-                onChange={(e) => update('name', e.target.value)}
+                onChange={(e) => update('companyName', e.target.value)}
               />
             </Field>
             <Field label="사업자등록번호">

@@ -3,7 +3,7 @@ import { http } from '@/shared/api/http'
 
 export interface Company extends AuditFields {
   companyId: string
-  name: string
+  companyName: string
   registrationNumber: string | null
   contactName: string | null
   phoneNumber: string | null
@@ -12,7 +12,7 @@ export interface Company extends AuditFields {
 }
 
 export interface CompanyPayload {
-  name: string
+  companyName: string
   registrationNumber?: string | null
   contactName?: string | null
   phoneNumber?: string | null

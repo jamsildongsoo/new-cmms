@@ -55,7 +55,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
     [options, setOptions] = useState(emptyOptions)
   const [form, setForm] = useState({
     documentNo: '',
-    title: '',
+    purchaseOrderName: '',
     date: todayDateInput(),
     dueDate: '',
     siteId: user?.siteId ?? '',
@@ -91,7 +91,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
         if (row) {
           const loaded = {
             documentNo: row.documentNo,
-            title: row.title,
+            purchaseOrderName: row.purchaseOrderName,
             date: dateInput(row.orderDate),
             dueDate: dateInput(row.expectedDeliveryDate),
             siteId: row.siteId ?? '',
@@ -122,7 +122,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
           setRefId(initialRequestId)
           setForm((current) => ({
             ...current,
-            title: source.title,
+            purchaseOrderName: source.purchaseOrderName,
             content: source.content ?? '',
             note: source.note ?? '',
             dueDate: dateInput(source.expectedDeliveryDate),
@@ -157,7 +157,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
     }
     if (
       (items.length ||
-        form.title ||
+        form.purchaseOrderName ||
         form.content ||
         form.note ||
         form.dueDate) &&
@@ -173,7 +173,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
       setRefId(value)
       setForm((f) => ({
         ...f,
-        title: source.title,
+        purchaseOrderName: source.purchaseOrderName,
         content: source.content ?? '',
         note: source.note ?? '',
         dueDate: dateInput(source.expectedDeliveryDate),
@@ -204,7 +204,6 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
           quantity: i.quantity,
           spec: i.spec,
           ...{ unitPrice: i.unitPrice || null },
-          note: i.note,
         })),
       }
       const row = await purchaseOrderApi.save(id ?? '', payload, !id)
@@ -296,7 +295,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
                 form,
                 items,
                 refId,
-                vendorName: selectedVendor?.name ?? '',
+                vendorName: selectedVendor?.vendorName ?? '',
                 total,
               })
             }
@@ -335,8 +334,8 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
           documentNo={form.documentNo} onDocumentNoChange={(value) => change('documentNo', value)}
           disabled={disabled} readOnly={readOnly} /></div>
         <Field label="발주명" required className="col-span-6 min-w-0">
-          <Input maxLength={200} required value={form.title} disabled={disabled}
-            onChange={(e) => change('title', e.target.value)} />
+          <Input maxLength={200} required value={form.purchaseOrderName} disabled={disabled}
+            onChange={(e) => change('purchaseOrderName', e.target.value)} />
         </Field>
       </div>
       {error && (
@@ -413,7 +412,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
 
               {options.vendors.map((v) => (
                 <option key={v.vendorId} value={v.vendorId}>
-                  {codeName(v.vendorId, v.name)}
+                  {codeName(v.vendorId, v.vendorName)}
                 </option>
               ))}
             </Select>
@@ -439,7 +438,7 @@ function PurchaseOrderEditor({ id, mode, initialRequestId }: { id?: string; mode
           </Select>
         </Field>
         <Field label="참조 구매요청명" className="col-span-9 min-w-0">
-          <Input readOnly value={options.requests.find((r) => r.requestId === refId)?.title ?? ''} />
+          <Input readOnly value={options.requests.find((r) => r.requestId === refId)?.purchaseRequestName ?? ''} />
         </Field>
         </div>
         {refId && (

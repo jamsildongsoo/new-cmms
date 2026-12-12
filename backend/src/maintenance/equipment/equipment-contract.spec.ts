@@ -24,7 +24,7 @@ const input = {
   equipmentId: 'EQ1',
   siteId: 'S1',
   deptId: 'D1',
-  name: '펌프',
+  equipmentName: '펌프',
   typeCode: 'PUMP',
 };
 let db: DataSource,
@@ -54,7 +54,7 @@ beforeEach(async () => {
       companyId: 'A',
       codeId: 'EQUIP_TYPE',
       codeItemId: 'PUMP',
-      name: '펌프',
+      codeItemName: '펌프',
       sortOrder: 1,
     });
 });
@@ -94,7 +94,7 @@ it('paginates filtered company rows and searches literal wildcard characters', a
         ...input,
         companyId: 'A',
         equipmentId: `EQ${String(index).padStart(2, '0')}`,
-        name: index === 0 ? String.raw`펌프 100%_값 \경로` : '일반 펌프',
+        equipmentName: index === 0 ? String.raw`펌프 100%_값 \경로` : '일반 펌프',
         createdBy: 'admin',
       })),
     );
@@ -125,7 +125,7 @@ it('paginates filtered company rows and searches literal wildcard characters', a
   expect(second.items.every((e) => e.companyId === 'A')).toBe(true);
   for (const searchVal of ['%', '_', String.fromCharCode(92)]) {
     const result = await service.findAll(user, {
-      searchType: 'name',
+      searchType: 'equipmentName',
       searchVal,
     });
     expect(result.total).toBe(1);

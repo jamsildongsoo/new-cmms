@@ -24,15 +24,15 @@ it('uses company/code/item as a composite key and isolates updates and deletes o
   const payload = {
     codeId: 'MATL_TYPE',
     codeItemId: 'PART',
-    name: 'A 부품',
+    codeItemName: 'A 부품',
   };
   await service.create(user('A'), payload);
-  await service.create(user('B'), { ...payload, name: 'B 예비품' });
+  await service.create(user('B'), { ...payload, codeItemName: 'B 예비품' });
   expect(
-    (await service.findByCode(user('A'), 'MATL_TYPE')).map((r) => r.name),
+    (await service.findByCode(user('A'), 'MATL_TYPE')).map((r) => r.codeItemName),
   ).toEqual(['A 부품']);
-  await service.update(user('A'), 'MATL_TYPE', 'PART', { name: 'A 수정' });
-  expect((await service.findOne(user('B'), 'MATL_TYPE', 'PART')).name).toBe(
+  await service.update(user('A'), 'MATL_TYPE', 'PART', { codeItemName: 'A 수정' });
+  expect((await service.findOne(user('B'), 'MATL_TYPE', 'PART')).codeItemName).toBe(
     'B 예비품',
   );
   await service.remove(user('A'), 'MATL_TYPE', 'PART');
@@ -43,7 +43,7 @@ it('never falls back to another company during business-code validation', async 
   await service.create(user('B'), {
     codeId: 'MATL_TYPE',
     codeItemId: 'PART',
-    name: 'B only',
+    codeItemName: 'B only',
   });
   const validation = new CodeValidationService(service);
   await expect(
@@ -62,7 +62,7 @@ it('never falls back to another company during business-code validation', async 
   ).resolves.toBeUndefined();
 });
 it('rejects duplicate items within one company and unregistered code groups', async () => {
-  const item = { codeId: 'MATL_TYPE', codeItemId: 'PART', name: '부품' };
+  const item = { codeId: 'MATL_TYPE', codeItemId: 'PART', codeItemName: '부품' };
   await service.create(user('A'), item);
   await expect(service.create(user('A'), item)).rejects.toThrow(
     'already exists',

@@ -3,10 +3,10 @@ import { AccessScope } from '../entities/user.entity';
 export interface UserResponseDto {
   companyId: string;
   userId: string;
-  name: string;
+  userName: string;
   email: string | null;
   phoneNumber: string | null;
-  title: string | null;
+  userTitle: string | null;
   position: string | null;
   roleId: string;
   siteId: string | null;

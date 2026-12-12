@@ -6,7 +6,7 @@ export interface BoardComment extends AuditFields {
 }
 export interface Board extends AuditFields {
   boardId: string
-  title: string
+  boardName: string
   content: string
   attachmentId: string | null
 }
@@ -16,7 +16,7 @@ export interface BoardDetail extends Board {
 // API 계약: backend/src/boards/boards.service.ts의 목록 select와 함께 수정한다.
 export type BoardListItem = Pick<
   Board,
-  'boardId' | 'title' | 'createdBy' | 'createdAt'
+  'boardId' | 'boardName' | 'createdBy' | 'createdAt'
 >
 export interface BoardPage {
   items: BoardListItem[]
@@ -25,16 +25,17 @@ export interface BoardPage {
   limit: number
 }
 export interface BoardPayload {
-  title: string
+  boardName: string
   content: string
   attachmentId: string | null
 }
+export type BoardSearchType = 'boardName' | 'content' | 'createdBy'
 const path = (id: string) => `/boards/${encodeURIComponent(id)}`
 export const boardApi = {
-  list: async (search: string, page: number, searchType: string) =>
+  list: async (searchVal: string, page: number, searchType: BoardSearchType) =>
     (
       await http.get<BoardPage>('/boards', {
-        params: { search, searchType, page, limit: 20 },
+        params: { page, limit: 20, ...(searchVal.trim() ? { searchVal: searchVal.trim(), searchType } : {}) },
       })
     ).data,
   get: async (id: string) => (await http.get<BoardDetail>(path(id))).data,

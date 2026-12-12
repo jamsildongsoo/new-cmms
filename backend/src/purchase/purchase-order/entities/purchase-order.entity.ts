@@ -18,7 +18,7 @@ export class PurchaseOrder extends AuditEntity {
   documentNo: string;
 
   @Column({ type: 'varchar', length: 200 })
-  title: string;
+  purchaseOrderName: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   typeCode: string | null;
@@ -56,7 +56,7 @@ export class PurchaseOrder extends AuditEntity {
   @Column({ type: 'char', length: 8, nullable: true })
   orderDate: string | null;
 
-  @Column({ type: 'numeric', precision: 24, scale: 0, default: 0 })
+  @Column({ type: 'numeric', precision: 12, scale: 0, default: 0 })
   totalAmount: string;
 
   @Column({ type: 'varchar', length: 3, default: 'KRW' }) currency: string;

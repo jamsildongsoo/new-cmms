@@ -56,13 +56,12 @@ export class WorkOrderService {
   async findAll(user: UserContext, filter: SearchWorkOrderDto = {}) {
     const { page, limit, offset } = normalizePaginationQuery(filter);
     const query = this.scopedQuery(user).select([
-      'wo.workOrderId', 'wo.documentNo', 'wo.title', 'wo.equipmentId',
+      'wo.workOrderId', 'wo.documentNo', 'wo.workOrderName', 'wo.equipmentId',
       'wo.workDate', 'wo.typeCode', 'wo.deptId', 'wo.plannerId', 'wo.status',
       'wo.cost', 'wo.labor',
     ]);
-    applyTypedSearch(query, filter.search, filter.searchType,
-      { id: 'wo.workOrderId', documentNo: 'wo.documentNo', title: 'wo.title', equipmentId: 'wo.equipmentId', createdBy: 'wo.createdBy' },
-      ['wo.workOrderId', 'wo.documentNo', 'wo.title', 'wo.equipmentId']);
+    applyTypedSearch(query, filter.searchType, filter.searchVal,
+      { id: 'wo.workOrderId', documentNo: 'wo.documentNo', workOrderName: 'wo.workOrderName', equipmentId: 'wo.equipmentId', createdBy: 'wo.createdBy' });
     const [rows, total] = await query.orderBy('wo.createdAt', 'DESC')
       .addOrderBy('wo.workOrderId', 'DESC').skip(offset).take(limit).getManyAndCount();
     const results = rows.length
@@ -88,11 +87,11 @@ export class WorkOrderService {
       this.repository.manager.getRepository(Department).find({ where: { companyId: user.companyId, deleteYn: 'N' } }),
     ]);
     return {
-      sites: sites.map(({ siteId, name }) => ({ value: siteId, label: name })),
-      departments: departments.map(({ deptId, name }) => ({ value: deptId, label: name })),
-      equipment: equipment.map(({ equipmentId, name }) => ({ value: equipmentId, label: name })),
-      types: types.map(({ codeItemId, name }) => ({ value: codeItemId, label: name })),
-      requests: requests.map(({ workRequestId, documentNo, title, status }) => ({ workRequestId, documentNo, title, status })),
+      sites: sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName })),
+      departments: departments.map(({ deptId, deptName }) => ({ value: deptId, label: deptName })),
+      equipment: equipment.map(({ equipmentId, equipmentName }) => ({ value: equipmentId, label: equipmentName })),
+      types: types.map(({ codeItemId, codeItemName }) => ({ value: codeItemId, label: codeItemName })),
+      requests: requests.map(({ workRequestId, documentNo, workRequestName, status }) => ({ workRequestId, documentNo, workRequestName, status })),
       siteId: user.siteId!,
       deptId: user.deptId || null,
     };
@@ -108,7 +107,7 @@ export class WorkOrderService {
     const document = this.repository.create({
       companyId: user.companyId, workOrderId: dto.workOrderId,
       refModule, refId, siteId: user.siteId!, deptId: user.deptId || null,
-      documentNo: dto.documentNo?.trim() ?? '', title: this.required(dto.title, 'title'),
+      documentNo: dto.documentNo?.trim() ?? '', workOrderName: this.required(dto.workOrderName, 'workOrderName'),
       equipmentId: this.required(dto.equipmentId, 'equipmentId'), workDate: this.date(dto.workDate),
       typeCode: this.nullable(dto.typeCode), content: this.nullable(dto.content),
       note: this.nullable(dto.note), attachmentId: this.nullable(dto.attachmentId),
@@ -123,7 +122,8 @@ export class WorkOrderService {
 
   async update(user: UserContext, id: string, dto: UpdateWorkOrderDto) {
     const document = await this.findAccessible(user, id);
-    this.assertEditable(user, document);
+    this.documentPolicy.assertDraft(document);
+    this.documentPolicy.assertOwner(document, user.userId);
     if (dto.refModule !== undefined || dto.refId !== undefined) {
       const refModule = dto.refModule === undefined ? document.refModule : this.nullable(dto.refModule);
       const refId = dto.refId === undefined ? document.refId : this.nullable(dto.refId);
@@ -132,7 +132,7 @@ export class WorkOrderService {
     }
     if (dto.equipmentId !== undefined) { await this.checkEquipment(user.companyId, dto.equipmentId); document.equipmentId = this.required(dto.equipmentId, 'equipmentId'); }
     if (dto.documentNo !== undefined) document.documentNo = dto.documentNo.trim();
-    if (dto.title !== undefined) document.title = this.required(dto.title, 'title');
+    if (dto.workOrderName !== undefined) document.workOrderName = this.required(dto.workOrderName, 'workOrderName');
     if (dto.workDate !== undefined) document.workDate = this.date(dto.workDate);
     if (dto.typeCode !== undefined) document.typeCode = this.nullable(dto.typeCode);
     if (dto.plannerId !== undefined) document.plannerId = this.nullable(dto.plannerId);
@@ -147,13 +147,17 @@ export class WorkOrderService {
   }
 
   async remove(user: UserContext, id: string) {
-    const document = await this.findAccessible(user, id); this.assertEditable(user, document);
+    const document = await this.findAccessible(user, id);
+    this.documentPolicy.assertDraft(document);
+    this.documentPolicy.assertOwner(document, user.userId);
     document.deleteYn = 'Y'; document.updatedBy = user.userId; document.updatedAt = new Date();
     return this.response(await this.repository.save(document));
   }
 
   async assertCanSubmit(user: UserContext, id: string) {
-    const document = await this.findAccessible(user, id); this.assertEditable(user, document);
+    const document = await this.findAccessible(user, id);
+    this.documentPolicy.assertDraft(document);
+    this.documentPolicy.assertOwner(document, user.userId);
     this.documentPolicy.assertDraft(document);
     await this.checkReference(user, document.refModule, document.refId);
   }
@@ -171,10 +175,6 @@ export class WorkOrderService {
     return document;
   }
 
-  private assertEditable(user: UserContext, document: WorkOrder) {
-    this.documentPolicy.assertDraft(document);
-    this.documentPolicy.assertOwner(document, user.userId);
-  }
 
   private async checkReference(user: UserContext, refModule: string | null, refId: string | null) {
     if (Boolean(refModule) !== Boolean(refId)) throw new BadRequestException('refModule and refId must be provided together');

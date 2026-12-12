@@ -16,7 +16,7 @@ export function toWorkOrderDraft(document: WorkOrder): ApprovalDraft {
     buildFieldTable([
       ["문서번호", document.workOrderId],
       ["관리번호", document.documentNo],
-      ["작업명", document.title],
+      ["작업명", document.workOrderName],
       ["대상 설비", document.equipmentId],
       ["작업일", dateInput(document.workDate)],
       ["참조 작업의뢰", document.refId ?? ""],
@@ -46,7 +46,7 @@ export function toWorkOrderDraft(document: WorkOrder): ApprovalDraft {
     attachmentId: document.attachmentId,
     refModule: "WRKORD",
     refId: document.workOrderId,
-    title: `[작업오더] ${document.title}`,
+    approvalName: `[작업오더] ${document.workOrderName}`,
     contentJson: { type: "doc", content },
   };
 }

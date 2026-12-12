@@ -22,18 +22,18 @@ beforeEach(async () => {
 });
 
 it('rejects a missing or foreign parent and a descendant cycle', async () => {
-  await service.create(actor('B'), { deptId: 'foreign', name: 'Foreign' });
+  await service.create(actor('B'), { deptId: 'foreign', deptName: 'Foreign' });
   await expect(
     service.create(actor(), {
       deptId: 'child',
-      name: 'Child',
+      deptName: 'Child',
       parentDeptId: 'foreign',
     }),
   ).rejects.toThrow('same company');
-  await service.create(actor(), { deptId: 'root', name: 'Root' });
+  await service.create(actor(), { deptId: 'root', deptName: 'Root' });
   await service.create(actor(), {
     deptId: 'child',
-    name: 'Child',
+    deptName: 'Child',
     parentDeptId: 'root',
   });
   await expect(
@@ -42,10 +42,10 @@ it('rejects a missing or foreign parent and a descendant cycle', async () => {
 });
 
 it('keeps active descendants connected when removing a parent', async () => {
-  await service.create(actor(), { deptId: 'root', name: 'Root' });
+  await service.create(actor(), { deptId: 'root', deptName: 'Root' });
   await service.create(actor(), {
     deptId: 'child',
-    name: 'Child',
+    deptName: 'Child',
     parentDeptId: 'root',
   });
   await expect(service.remove(actor(), 'root')).rejects.toThrow(

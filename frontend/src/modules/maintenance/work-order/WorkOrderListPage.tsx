@@ -19,7 +19,7 @@ export function WorkOrderListPage() {
   const { hasPermission } = useAuth()
   const [rows, setRows] = useState<WorkOrderListItem[]>([])
   const [search, setSearch] = useState('')
-  const [searchType, setSearchType] = useState('title')
+  const [searchType, setSearchType] = useState('workOrderName')
   const [query, setQuery] = useState<WorkOrderSearch>({ page: 1 })
   const [total, setTotal] = useState(0)
   const [limit, setLimit] = useState(20)
@@ -51,7 +51,7 @@ export function WorkOrderListPage() {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    setQuery({ page: 1, search: search.trim() || undefined, searchType: search.trim() ? searchType as WorkOrderSearch['searchType'] : undefined })
+    setQuery({ page: 1, searchVal: search.trim() || undefined, searchType: search.trim() ? searchType as WorkOrderSearch['searchType'] : undefined })
   }
   return (
     <section className="space-y-3">
@@ -68,13 +68,13 @@ export function WorkOrderListPage() {
       </div>
       <TypedSearchForm
         options={[{ value: 'id', label: '문서번호' }, { value: 'documentNo', label: '관리번호' },
-          { value: 'title', label: '제목' }, { value: 'equipmentId', label: '설비번호' },
+          { value: 'workOrderName', label: '작업명' }, { value: 'equipmentId', label: '설비번호' },
           { value: 'createdBy', label: '작성자' }]}
         searchType={searchType} onSearchTypeChange={setSearchType}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={filter}
         onReset={() => {
-          setSearch(''); setSearchType('title'); setLoading(true); setError(null); setQuery({ page: 1 })
+          setSearch(''); setSearchType('workOrderName'); setLoading(true); setError(null); setQuery({ page: 1 })
         }}
       />
       {error && (
@@ -101,14 +101,14 @@ export function WorkOrderListPage() {
                 render: (r) => r.documentNo,
               },
               {
-                key: 'title',
+                key: 'workOrderName',
                 label: '작업명',
                 render: (r) => (
                   <Link
                     className="text-blue-700 underline"
                     to={`/work-order/${encodeURIComponent(r.workOrderId)}`}
                   >
-                    {r.title}
+                    {r.workOrderName}
                   </Link>
                 ),
               },

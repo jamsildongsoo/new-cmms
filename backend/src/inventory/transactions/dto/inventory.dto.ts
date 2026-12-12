@@ -18,15 +18,14 @@ export class InventoryItemDto {
   @IsString() @MaxLength(50) materialId: string;
   @IsString() quantity: string;
   @IsOptional() @IsString() unitPrice?: string;
-  @IsOptional() @Matches(/^-?\d{1,20}$/) amount?: string;
+  @IsOptional() @Matches(/^-?\d{1,12}$/) amount?: string;
   @IsOptional() @IsString() @MaxLength(50) refItemId?: string | null;
-  @IsOptional() @IsString() note?: string | null;
 }
 // frontend/src/modules/inventory/transactions/inventory.api.ts와 함께 수정한다.
 export class CreateInventoryDto {
   @IsOptional() @IsString() @MaxLength(50) inventoryDocumentId?: string;
   @IsOptional() @IsString() @MaxLength(50) documentNo?: string;
-  @IsString() @IsNotEmpty() @MaxLength(200) title: string;
+  @IsString() @IsNotEmpty() @MaxLength(200) inventoryDocumentName: string;
   @IsIn(INVENTORY_TYPES) type: 'IN' | 'OUT' | 'ADJUST';
   @IsOptional() @IsIn(INVENTORY_KINDS) kind?:
     'GENERAL' | 'PURCHASE' | 'TRANSFER' | null;
@@ -51,8 +50,8 @@ export class CancelInventoryDto {
   @IsString() @IsNotEmpty() reason: string;
 }
 export class InventorySearchDto extends PaginationQueryDto {
-  @IsOptional() @IsIn(['id', 'documentNo', 'title', 'createdBy']) searchType?: 'id' | 'documentNo' | 'title' | 'createdBy';
-  @IsOptional() @IsString() search?: string;
+  @IsOptional() @IsIn(['id', 'documentNo', 'inventoryDocumentName', 'createdBy']) searchType?: 'id' | 'documentNo' | 'inventoryDocumentName' | 'createdBy';
+  @IsOptional() @IsString() @MaxLength(200) searchVal?: string;
   @IsOptional() @IsString() @MaxLength(30) siteId?: string;
   @IsOptional() @IsString() @MaxLength(30) warehouseId?: string;
   @IsOptional() @IsString() @MaxLength(50) materialId?: string;

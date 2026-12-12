@@ -57,7 +57,7 @@ export const PERMISSION_OPTIONS = Object.entries(MODULE_ACTIONS).flatMap(
       module: code,
       moduleLabel: MODULES[code as ModuleCode].label,
       action,
-      name: `${MODULES[code as ModuleCode].label} ${PERMISSION_ACTION_LABELS[action]}`,
+      permissionName: `${MODULES[code as ModuleCode].label} ${PERMISSION_ACTION_LABELS[action]}`,
     })),
 );
 const permissionIds = new Set(PERMISSION_OPTIONS.map((p) => p.permissionId));

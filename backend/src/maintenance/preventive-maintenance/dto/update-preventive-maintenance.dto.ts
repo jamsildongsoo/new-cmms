@@ -22,7 +22,7 @@ export class UpdatePreventiveMaintenanceDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title?: string;
+  pmName?: string;
 
   @IsOptional()
   @IsString()

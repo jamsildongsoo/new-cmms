@@ -154,7 +154,7 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
   const renderField = ([key, label]: (typeof equipmentFields)[number]) => {
     const required = [
       'equipmentId',
-      'name',
+      'equipmentName',
       'siteId',
       'deptId',
       'typeCode',
@@ -183,7 +183,7 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
     const maxLength = (
       {
         equipmentId: 50,
-        name: 150,
+        equipmentName: 150,
         location: 200,
         maker: 100,
         model: 100,
@@ -304,7 +304,7 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
               <div className="space-y-3">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
                   <div className="min-w-0 xl:col-span-3">{equipmentFields.filter(([key]) => key === 'equipmentId').map(renderField)}</div>
-                  <div className="min-w-0 xl:col-span-6">{equipmentFields.filter(([key]) => key === 'name').map(renderField)}</div>
+                  <div className="min-w-0 xl:col-span-6">{equipmentFields.filter(([key]) => key === 'equipmentName').map(renderField)}</div>
                   <div className="min-w-0 xl:col-span-3">{equipmentFields.filter(([key]) => key === 'typeCode').map(renderField)}</div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
@@ -328,34 +328,34 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
               group.label === '제조사정보' ? (
                 <div className="grid grid-cols-12 gap-3">
                   {group.keys.map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-3 min-w-0">{renderField(field)}</div> : null
                   })}
                 </div>
               ) : group.label === '운영정보' ? (
                 <div className="grid grid-cols-12 gap-3">
                   {(['inspectionDate', 'nextInspectionDate'] as const).map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-3 min-w-0">{renderField(field)}</div> : null
                   })}
                   {(['inspectionPeriod', 'inspectionUnit'] as const).map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-2 min-w-0">{renderField(field)}</div> : null
                   })}
                   <div className="col-span-2" aria-hidden="true" />
                   {(['pmTargetYn', 'permitTargetYn'] as const).map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-3 min-w-0">{renderField(field)}</div> : null
                   })}
                 </div>
               ) : group.label === '법정점검' ? (
                 <div className="grid grid-cols-12 gap-3">
                   {(['legalInspectionDate', 'legalNextInspectionDate'] as const).map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-3 min-w-0">{renderField(field)}</div> : null
                   })}
                   {(['legalInspectionPeriod', 'legalInspectionUnit'] as const).map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-2 min-w-0">{renderField(field)}</div> : null
                   })}
                   <div className="col-span-2" aria-hidden="true" />
@@ -363,7 +363,7 @@ function EquipmentEditor({ mode, id }: { mode: FormMode; id?: string }) {
               ) : (
                 <div className="grid grid-cols-12 gap-3">
                   {group.keys.map((key) => {
-                    const field = equipmentFields.find(([name]) => name === key)
+                    const field = equipmentFields.find(([equipmentName]) => equipmentName === key)
                     return field ? <div key={key} className="col-span-12 min-w-0">{renderField(field)}</div> : null
                   })}
                 </div>

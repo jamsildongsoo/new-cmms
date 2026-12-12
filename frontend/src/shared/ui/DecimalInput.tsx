@@ -18,6 +18,7 @@ export function DecimalInput({
   const { numericPrecision } = useMetadata()
   const [focused, setFocused] = useState(false)
   const digits = numericPrecision[kind]
+  const maxIntegerDigits = numericPrecision.integerDigits[kind]
   return (
     <Input
       {...props}
@@ -37,7 +38,7 @@ export function DecimalInput({
         const next = e.target.value
         // 기존 고정밀 값을 지우는 편집은 허용하며 새 소수 자릿수 추가는 제한한다.
         if (
-          validDecimalInput(next, digits, signed) ||
+          validDecimalInput(next, digits, signed, maxIntegerDigits) ||
           (next.length < value.length && value.startsWith(next))
         )
           onChange?.(e)

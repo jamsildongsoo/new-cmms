@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/http'
 import type { AuditFields } from '@/shared/types/audit'
 export interface MaterialPayload {
-  name: string
+  materialName: string
   typeCode: string
   baseUnit: string
   spec: string | null
@@ -22,7 +22,7 @@ export interface MaterialOptions {
 }
 export interface MaterialSearch {
   page: number
-  searchType?: 'materialId' | 'name' | 'typeCode'
+  searchType?: 'materialId' | 'materialName' | 'typeCode'
   searchVal?: string
 }
 export async function getMaterialList(query: MaterialSearch) {

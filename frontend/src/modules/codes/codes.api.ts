@@ -4,14 +4,14 @@ export interface CodeItem {
   companyId: string
   codeId: string
   codeItemId: string
-  name: string
+  codeItemName: string
   sortOrder: number
 }
 
 export interface CodeItemPayload {
   codeId?: string
   codeItemId?: string
-  name: string
+  codeItemName: string
   sortOrder?: number | string
 }
 

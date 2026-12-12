@@ -6,7 +6,7 @@ export class InventoryDocument extends AuditEntity {
   @PrimaryColumn({ type: 'varchar', length: 30 }) companyId: string;
   @PrimaryColumn({ type: 'varchar', length: 50 }) inventoryDocumentId: string;
   @Column({ type: 'varchar', length: 50 }) documentNo: string;
-  @Column({ type: 'varchar', length: 200 }) title: string;
+  @Column({ type: 'varchar', length: 200 }) inventoryDocumentName: string;
   // inventory.constant.ts와 프런트 inventory.api.ts의 계약을 함께 수정한다.
   @Column({ type: 'varchar', length: 10 }) type: 'IN' | 'OUT' | 'ADJUST';
   @Column({ type: 'varchar', length: 10, nullable: true }) kind:

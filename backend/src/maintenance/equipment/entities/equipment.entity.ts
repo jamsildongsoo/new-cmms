@@ -29,7 +29,7 @@ export class Equipment extends AuditEntity {
   legalNextInspectionDate: string | null;
 
   @Column({ type: 'varchar', length: 150 })
-  name: string;
+  equipmentName: string;
 
   @Column({ type: 'varchar', length: 50 })
   typeCode: string;

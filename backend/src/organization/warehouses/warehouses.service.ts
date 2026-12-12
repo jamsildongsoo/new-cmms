@@ -64,7 +64,7 @@ export class WarehousesService {
       companyId: userContext.companyId,
       siteId,
       warehouseId,
-      name: this.requireTrimmedString(dto.name, 'name'),
+      warehouseName: this.requireTrimmedString(dto.warehouseName, 'warehouseName'),
       deleteYn: 'N',
       createdBy: userContext.userId,
     });
@@ -93,8 +93,8 @@ export class WarehousesService {
       warehouseId,
     );
 
-    if (dto.name !== undefined) {
-      warehouse.name = this.requireTrimmedString(dto.name, 'name');
+    if (dto.warehouseName !== undefined) {
+      warehouse.warehouseName = this.requireTrimmedString(dto.warehouseName, 'warehouseName');
     }
 
     warehouse.updatedBy = userContext.userId;
@@ -151,7 +151,7 @@ export class WarehousesService {
       companyId: warehouse.companyId,
       warehouseId: warehouse.warehouseId,
       siteId: warehouse.siteId,
-      name: warehouse.name,
+      warehouseName: warehouse.warehouseName,
       deleteYn: warehouse.deleteYn,
       createdBy: warehouse.createdBy,
       createdAt: warehouse.createdAt,

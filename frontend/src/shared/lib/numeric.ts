@@ -2,6 +2,11 @@
 export interface NumericPrecision {
   quantity: number
   unitPrice: number
+  integerDigits: {
+    quantity: number
+    unitPrice: number
+  }
+  amountIntegerDigits: number
 }
 export function formatDecimal(
   value: string | number | null | undefined,
@@ -27,13 +32,15 @@ export function validDecimalInput(
   value: string,
   digits: number,
   signed = false,
+  maxIntegerDigits = Number.POSITIVE_INFINITY,
 ) {
-  return (
-    new RegExp(
-      String.raw`^${signed ? '-?' : ''}\d*(?:\.\d{0,${digits}})?$`,
-    ).test(value) &&
-    (digits > 0 || !value.includes('.'))
-  )
+  const valid = new RegExp(
+    String.raw`^${signed ? '-?' : ''}\d*(?:\.\d{0,${digits}})?$`,
+  ).test(value)
+  const integerPart = value.replace(/^-/, '').split('.')[0] ?? ''
+  return valid &&
+    (digits > 0 || !value.includes('.')) &&
+    integerPart.length <= maxIntegerDigits
 }
 /** 소수 문자열을 정확하게 배율 적용 정수로 변환한다. 금액 계산식은 각 업무에 둔다. */
 export function scaledDecimal(value: string, digits: number): bigint {

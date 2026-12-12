@@ -6,13 +6,13 @@ export interface Warehouse extends AuditFields {
   deleteYn: string
   warehouseId: string
   siteId: string
-  name: string
+  warehouseName: string
 }
 
 export interface WarehousePayload {
   warehouseId: string
   siteId: string
-  name: string
+  warehouseName: string
 }
 
 export async function getWarehouses() {
@@ -35,7 +35,7 @@ export async function createWarehouse(payload: WarehousePayload) {
 export async function updateWarehouse(
   siteId: string,
   warehouseId: string,
-  payload: { name: string },
+  payload: { warehouseName: string },
 ) {
   const response = await http.patch<Warehouse>(
     `/warehouses/${encodeURIComponent(siteId)}/${encodeURIComponent(warehouseId)}`,

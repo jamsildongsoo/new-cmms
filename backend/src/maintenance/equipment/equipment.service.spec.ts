@@ -13,7 +13,7 @@ function fixture() {
     equipmentId: 'EQ1',
     siteId: 'old-site',
     deptId: 'old-dept',
-    name: '펌프',
+    equipmentName: '펌프',
     typeCode: 'PUMP',
     inspectionPeriod: 1,
     inspectionUnit: 'MONTH',
@@ -24,7 +24,7 @@ function fixture() {
     createdBy: 'creator',
   } as Equipment;
   const types = {
-    find: jest.fn(async () => [{ codeItemId: 'PUMP', name: '펌프' }]),
+    find: jest.fn(async () => [{ codeItemId: 'PUMP', codeItemName: '펌프' }]),
   };
   const repository = {
     findOneBy: jest.fn(async (query: Partial<Equipment>) =>
@@ -36,10 +36,10 @@ function fixture() {
     manager: { getRepository: () => types },
   };
   const sites = {
-    find: jest.fn(async () => [{ siteId: 'S1', name: '사업장' }]),
+    find: jest.fn(async () => [{ siteId: 'S1', siteName: '사업장' }]),
   };
   const departments = {
-    find: jest.fn(async () => [{ deptId: 'D1', name: '부서' }]),
+    find: jest.fn(async () => [{ deptId: 'D1', deptName: '부서' }]),
   };
   const codes = { assertValidItem: jest.fn(async () => undefined) };
   const service = new EquipmentService(
@@ -71,7 +71,7 @@ describe('Equipment inspection fields', () => {
     await expect(
       service.create(scoped, {
         equipmentId: 'EQ2', siteId: 'S2', deptId: 'D1',
-        name: '타 사업장 설비', typeCode: 'PUMP',
+        equipmentName: '타 사업장 설비', typeCode: 'PUMP',
       }),
     ).rejects.toThrow('Equipment not found');
   });
@@ -82,7 +82,7 @@ describe('Equipment inspection fields', () => {
       equipmentId: 'EQ2',
       siteId: 'S1',
       deptId: 'D1',
-      name: '설비',
+      equipmentName: '설비',
       typeCode: 'PUMP',
     });
     expect(saved).toMatchObject({

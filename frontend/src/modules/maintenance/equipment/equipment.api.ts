@@ -8,7 +8,7 @@ export interface EquipmentPayload {
   legalInspectionDate: string | null
   legalNextInspectionDate: string | null
   siteId: string
-  name: string
+  equipmentName: string
   typeCode: string
   location: string | null
   maker: string | null
@@ -44,7 +44,7 @@ export interface EquipmentSearch {
   siteId?: string
   deptId?: string
   parentEquipmentId?: string
-  searchType?: 'equipmentId' | 'name' | 'typeCode'
+  searchType?: 'equipmentId' | 'equipmentName' | 'typeCode'
   searchVal?: string
 }
 

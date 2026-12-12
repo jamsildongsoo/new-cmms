@@ -15,7 +15,7 @@ export class PurchaseRequest extends AuditEntity {
   documentNo: string;
 
   @Column({ type: 'varchar', length: 200 })
-  title: string;
+  purchaseRequestName: string;
 
   @Column({ type: 'char', length: 8, nullable: true })
   requiredDate: string | null;

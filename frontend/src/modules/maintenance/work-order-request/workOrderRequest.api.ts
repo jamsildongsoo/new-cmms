@@ -3,7 +3,7 @@ import type { AuditFields } from '@/shared/types/audit'
 import type { DocumentStatus } from '@/shared/constants/document-status'
 export interface WorkRequestPayload {
   documentNo: string
-  title: string
+  workRequestName: string
   equipmentId: string
   occurredDate: string
   content: string
@@ -32,21 +32,21 @@ export interface WorkRequestOptions {
 export interface RelatedPlan {
   workOrderId: string
   documentNo: string
-  title: string
+  workOrderName: string
   workDate: string
   status: DocumentStatus
 }
 // API 계약: backend/src/maintenance/work-order-request의 목록 DTO·응답과 함께 수정한다.
 export interface WorkRequestSearch {
   page?: number
-  search?: string
-  searchType?: 'id' | 'documentNo' | 'title' | 'equipmentId' | 'createdBy'
+  searchVal?: string
+  searchType?: 'id' | 'documentNo' | 'workRequestName' | 'equipmentId' | 'createdBy'
 }
 export type WorkRequestListItem = Pick<
   WorkRequest,
   | 'workRequestId'
   | 'documentNo'
-  | 'title'
+  | 'workRequestName'
   | 'equipmentId'
   | 'priorityCode'
   | 'siteId'

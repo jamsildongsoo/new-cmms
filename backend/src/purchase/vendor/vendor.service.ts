@@ -36,7 +36,7 @@ export class VendorService {
     return value.trim();
   }
   private assign(row: Vendor, dto: UpdateVendorDto) {
-    if (dto.name !== undefined) row.name = this.required(dto.name, '거래처명');
+    if (dto.vendorName !== undefined) row.vendorName = this.required(dto.vendorName, '거래처명');
     for (const key of optionalFields)
       if (dto[key] !== undefined) row[key] = dto[key]?.trim() || null;
     return row;
@@ -47,7 +47,7 @@ export class VendorService {
       .createQueryBuilder('v')
       .where('v.companyId=:companyId', { companyId: user.companyId })
       .andWhere("v.deleteYn='N'");
-    applyTypedSearch(query, dto.search, dto.searchType, { vendorId: 'v.vendorId', name: 'v.name', registrationNumber: 'v.registrationNumber' }, ['v.vendorId', 'v.name', 'v.registrationNumber']);
+    applyTypedSearch(query, dto.searchType, dto.searchVal, { vendorId: 'v.vendorId', vendorName: 'v.vendorName', registrationNumber: 'v.registrationNumber' });
     const [items, total] = await query
       .orderBy('v.vendorId', 'ASC')
       .skip(page.offset)
@@ -71,7 +71,7 @@ export class VendorService {
     const row = this.repo.create({
       companyId: user.companyId,
       vendorId,
-      name: this.required(dto.name, '거래처명'),
+      vendorName: this.required(dto.vendorName, '거래처명'),
       deleteYn: 'N',
       createdBy: user.userId,
     });

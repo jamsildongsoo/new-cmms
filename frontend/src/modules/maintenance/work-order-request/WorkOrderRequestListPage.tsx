@@ -19,7 +19,7 @@ export function WorkRequestListPage() {
   const { hasPermission } = useAuth()
   const [rows, setRows] = useState<WorkRequestListItem[]>([])
   const [search, setSearch] = useState('')
-  const [searchType, setSearchType] = useState('title')
+  const [searchType, setSearchType] = useState('workRequestName')
   const [query, setQuery] = useState<WorkRequestSearch>({ page: 1 })
   const [total, setTotal] = useState(0)
   const [limit, setLimit] = useState(20)
@@ -51,7 +51,7 @@ export function WorkRequestListPage() {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    setQuery({ page: 1, search: search.trim() || undefined, searchType: search.trim() ? searchType as WorkRequestSearch['searchType'] : undefined })
+    setQuery({ page: 1, searchVal: search.trim() || undefined, searchType: search.trim() ? searchType as WorkRequestSearch['searchType'] : undefined })
   }
   return (
     <section className="space-y-3">
@@ -68,13 +68,13 @@ export function WorkRequestListPage() {
       </div>
       <TypedSearchForm
         options={[{ value: 'id', label: '문서번호' }, { value: 'documentNo', label: '관리번호' },
-          { value: 'title', label: '제목' }, { value: 'equipmentId', label: '설비번호' },
+          { value: 'workRequestName', label: '의뢰명' }, { value: 'equipmentId', label: '설비번호' },
           { value: 'createdBy', label: '작성자' }]}
         searchType={searchType} onSearchTypeChange={setSearchType}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={filter}
         onReset={() => {
-          setSearch(''); setSearchType('title'); setLoading(true); setError(null); setQuery({ page: 1 })
+          setSearch(''); setSearchType('workRequestName'); setLoading(true); setError(null); setQuery({ page: 1 })
         }}
       />
       {error && (
@@ -99,14 +99,14 @@ export function WorkRequestListPage() {
             render: (r) => r.workRequestId,
           },
           {
-            key: 'title',
+            key: 'workRequestName',
             label: '의뢰명',
             render: (r) => (
               <Link
                 className="text-blue-700 underline"
                 to={`/work-order-request/${encodeURIComponent(r.workRequestId)}`}
               >
-                {r.title}
+                {r.workRequestName}
               </Link>
             ),
           },

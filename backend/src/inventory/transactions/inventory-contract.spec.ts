@@ -45,7 +45,7 @@ it('rejects vendor company, audit and soft-delete overrides', async () => {
   const errors = await validate(
     plainToInstance(CreateVendorDto, {
       vendorId: 'V1',
-      name: '벤더',
+      vendorName: '벤더',
       companyId: 'OTHER',
       deleteYn: 'Y',
       createdBy: 'forged',
@@ -80,7 +80,7 @@ it.each(['open', 'unlock', 'close'] as const)(
 );
 it('rejects incoming inventory company/status/processing-kind/audit overrides', async () => {
   const dto = plainToInstance(CreateInventoryDto, {
-    title: '입고',
+    inventoryDocumentName: '입고',
     type: 'IN',
     kind: 'GENERAL',
     postingDate: '20260301',
@@ -109,7 +109,7 @@ it('allows optional purchase order documentNo', async () => {
   expect(
     await validate(
       plainToInstance(PurchaseOrderSaveDto, {
-        title: '구매발주',
+        purchaseOrderName: '구매발주',
         toSiteId: 'S1',
         items: [{ materialId: 'M1', quantity: '1', unitPrice: null }],
       }),
@@ -120,7 +120,7 @@ it('allows optional purchase order documentNo', async () => {
 it('accepts a quantity-only request and rejects prices and amounts in request payloads', async () => {
   const payload = {
     requestId: '138f07fe-b076-4f46-9193-a926fa159206',
-    title: '비교 견적은 첨부',
+    purchaseRequestName: '비교 견적은 첨부',
     items: [{ materialId: 'M1', quantity: '2' }],
   };
   const settings = { whitelist: true, forbidNonWhitelisted: true };
@@ -154,7 +154,7 @@ it('rejects removed supplier fields on purchase order payloads', async () => {
   const errors = await validate(
     plainToInstance(PurchaseOrderSaveDto, {
       toSiteId: 'S1',
-      title: '발주',
+      purchaseOrderName: '발주',
       vendorId: 'V1',
       items: [],
       ...Object.fromEntries(removed.map((key) => [key, 'legacy'])),
@@ -178,7 +178,7 @@ it('keeps request-only and order-only header fields at separate API boundaries',
   };
   const requestErrors = await validate(
     plainToInstance(CreatePurchaseRequestDto, {
-      title: '요청',
+      purchaseRequestName: '요청',
       items: [],
       ...orderFields,
     }),
@@ -189,7 +189,7 @@ it('keeps request-only and order-only header fields at separate API boundaries',
   );
   const orderErrors = await validate(
     plainToInstance(PurchaseOrderSaveDto, {
-      title: '발주',
+      purchaseOrderName: '발주',
       toSiteId: 'S1',
       items: [],
       requestDate: '20261110',

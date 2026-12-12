@@ -7,7 +7,7 @@ export class WorkRequest extends AuditEntity {
   @PrimaryColumn({ type: 'varchar', length: 30 }) companyId: string;
   @PrimaryColumn({ type: 'varchar', length: 50 }) workRequestId: string;
   @Column({ type: 'varchar', length: 50 }) documentNo: string;
-  @Column({ type: 'varchar', length: 200 }) title: string;
+  @Column({ type: 'varchar', length: 200 }) workRequestName: string;
   @Column({ type: 'varchar', length: 50 }) equipmentId: string;
   @Column({ type: 'char', length: 8 }) occurredDate: string;
   @Column({ type: 'text' }) content: string;

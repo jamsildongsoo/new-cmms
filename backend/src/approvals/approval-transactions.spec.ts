@@ -20,7 +20,7 @@ const document = (
   id = 'APPROV-202611-00001',
 ) => ({
   approvalId: id,
-  title: '결재 문서',
+  approvalName: '결재 문서',
   contentJson: { type: 'doc', content: [] },
   steps,
 });
@@ -58,7 +58,7 @@ beforeEach(async () => {
     ['owner', 'A1', 'B1', 'C1'].map((userId) => ({
       companyId: 'A',
       userId,
-      name: userId,
+      userName: userId,
       passwordHash: 'unused',
       roleId: 'USER',
       deptId: 'D1',
@@ -70,7 +70,7 @@ beforeEach(async () => {
   await db.getRepository(User).save({
     companyId: 'B',
     userId: 'foreign',
-    name: '타사',
+    companyName: '타사',
     passwordHash: 'unused',
     roleId: 'USER',
     deptId: 'D1',
@@ -134,12 +134,12 @@ it('rolls back title changes when replacement steps fail and rechecks active use
   );
   await expect(
     service.update(actor('owner'), saved.approvalId, {
-      title: '실패할 수정',
+      approvalName: '실패할 수정',
       steps: [{ userId: 'foreign', type: 'APPROVER' }],
     }),
   ).rejects.toThrow();
   const retained = await service.findOne(actor('owner'), saved.approvalId);
-  expect(retained.title).toBe('결재 문서');
+  expect(retained.approvalName).toBe('결재 문서');
   expect(retained.steps.map((step) => step.userId)).toEqual(['owner', 'A1']);
   await db
     .getRepository(User)
@@ -205,7 +205,7 @@ async function linkedDraft() {
     companyId: 'A',
     workRequestId: 'WR1',
     documentNo: '',
-    title: '원문',
+    workRequestName: '원문',
     equipmentId: 'EQ1',
     occurredDate: '20261114',
     content: '이상',
@@ -320,7 +320,7 @@ it('paginates and searches each box without leaking other companies or reference
     [
       'approvalId',
       'documentNo',
-      'title',
+      'approvalName',
       'submitterId',
       'status',
       'createdAt',
@@ -331,10 +331,10 @@ it('paginates and searches each box without leaking other companies or reference
       .items[0].approvalId,
   ).toBe(first.approvalId);
   expect(
-    (await service.findBox(actor('owner'), 'submit', { search: '%_' })).total,
+    (await service.findBox(actor('owner'), 'submit', { searchType: 'approvalName', searchVal: '%_' })).total,
   ).toBe(1);
   expect(
-    (await service.findBox(actor('owner'), 'submit', { search: '不存在' }))
+    (await service.findBox(actor('owner'), 'submit', { searchType: 'approvalName', searchVal: '不存在' }))
       .total,
   ).toBe(0);
   expect((await service.findBox(actor('owner', 'B'), 'submit')).total).toBe(1);

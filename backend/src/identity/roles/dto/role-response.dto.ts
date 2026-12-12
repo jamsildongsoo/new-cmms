@@ -1,7 +1,7 @@
 export interface RoleResponseDto {
   companyId: string;
   roleId: string;
-  name: string;
+  roleName: string;
   deleteYn: string;
   createdBy: string;
   createdAt: Date;

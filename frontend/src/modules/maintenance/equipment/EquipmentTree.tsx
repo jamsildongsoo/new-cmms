@@ -42,7 +42,7 @@ export function EquipmentTree({
   for (const item of items)
     if (
       !term ||
-      `${item.equipmentId} ${item.name}`.toLocaleLowerCase().includes(term)
+      `${item.equipmentId} ${item.equipmentName}`.toLocaleLowerCase().includes(term)
     ) {
       let current: Equipment | undefined = item
       const visited = new Set<string>()
@@ -71,7 +71,7 @@ export function EquipmentTree({
       )
     const label = (
       <span>
-        {item.equipmentId} / {item.name}
+        {item.equipmentId} / {item.equipmentName}
       </span>
     )
     const content = (
@@ -180,13 +180,13 @@ export function ParentEquipmentSelect({
         />
         <datalist id={listId}>
           {choices.map((item) => (
-            <option key={item.equipmentId} value={item.equipmentId} label={item.name} />
+            <option key={item.equipmentId} value={item.equipmentId} label={item.equipmentName} />
           ))}
         </datalist>
         {error?.siteId === siteId && <p role="alert">{error.message}</p>}
       </Field>
       <Field label="상위 설비명">
-        <Input readOnly value={parent?.name ?? ''} />
+        <Input readOnly value={parent?.equipmentName ?? ''} />
       </Field>
     </div>
   )
@@ -226,7 +226,7 @@ export function ChildEquipmentList({
                 className="text-blue-700 underline"
                 to={`/equipment/${encodeURIComponent(row.equipmentId)}`}
               >
-                {row.equipmentId} / {row.name}
+                {row.equipmentId} / {row.equipmentName}
               </Link>
             </li>
           ))}

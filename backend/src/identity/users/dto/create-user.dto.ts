@@ -9,7 +9,7 @@ export class CreateUserDto {
   password: string;
 
   @IsString()
-  name: string;
+  userName: string;
 
   @IsOptional()
   @IsEmail()
@@ -21,7 +21,7 @@ export class CreateUserDto {
 
   @IsOptional()
   @IsString()
-  title?: string | null;
+  userTitle?: string | null;
 
   @IsOptional()
   @IsString()

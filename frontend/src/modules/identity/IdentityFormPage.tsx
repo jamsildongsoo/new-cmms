@@ -221,14 +221,11 @@ export function IdentityFormPage({
 
   function choices(key: string): Choice[] | null {
     if (resource !== 'users') return null
-    if (key === 'siteId') return options.sites
-    if (key === 'deptId') return options.departments
-    if (key === 'roleId') return options.roles
+    if (key === 'siteId') return options.sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName }))
+    if (key === 'deptId') return options.departments.map(({ deptId, deptName }) => ({ value: deptId, label: deptName }))
+    if (key === 'roleId') return options.roles.map(({ roleId, roleName }) => ({ value: roleId, label: roleName }))
     if (key === 'accessScope')
-      return metadata.accessScopes.map(({ value, label }) => ({
-        id: value,
-        name: label,
-      }))
+      return metadata.accessScopes.map(({ value, label }) => ({ value, label }))
     return null
   }
 
@@ -333,8 +330,8 @@ export function IdentityFormPage({
                       <option value="">선택 {field.label}</option>
 
                       {selected.map((row) => (
-                        <option key={row.id} value={row.id}>
-                          {row.id} · {row.name}
+                        <option key={row.value} value={row.value}>
+                          {row.value} · {row.label}
                         </option>
                       ))}
                     </Select>

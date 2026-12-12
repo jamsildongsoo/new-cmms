@@ -6,7 +6,7 @@ export interface WorkOrderForm {
   refModule: string;
   refId: string;
   documentNo: string;
-  title: string;
+  workOrderName: string;
   equipmentId: string;
   workDate: string;
   typeCode: string;
@@ -26,7 +26,7 @@ export const emptyForm: WorkOrderForm = {
   refModule: "",
   refId: "",
   documentNo: "",
-  title: "",
+  workOrderName: "",
   equipmentId: "",
   workDate: "",
   typeCode: "",
@@ -41,7 +41,7 @@ export function toForm(row: WorkOrder): WorkOrderForm {
     refModule: row.refModule ?? "",
     refId: row.refId ?? "",
     documentNo: row.documentNo,
-    title: row.title,
+    workOrderName: row.workOrderName,
     equipmentId: row.equipmentId,
     workDate: dateInput(row.workDate),
     typeCode: row.typeCode ?? "",

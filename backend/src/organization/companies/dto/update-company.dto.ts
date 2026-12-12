@@ -4,7 +4,7 @@ export class UpdateCompanyDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  name?: string;
+  companyName?: string;
 
   @IsOptional()
   @IsString()

@@ -11,6 +11,7 @@ import { printDocument } from '@/shared/lib/print'
 import { Button } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
+import type { PurchaseOrderSearchType } from '../common/purchase.types'
 import {
   purchaseOrderApi,
   purchaseOrderBase as base,
@@ -29,15 +30,15 @@ export function PurchaseOrderList() {
       limit: 20,
     }),
     [search, setSearch] = useState(''),
-    [searchType, setSearchType] = useState('title'),
-    [query, setQuery] = useState({ page: 1, search: '', searchType: 'title' }),
+    [searchType, setSearchType] = useState<PurchaseOrderSearchType>('purchaseOrderName'),
+    [query, setQuery] = useState({ page: 1, searchVal: '', searchType: 'purchaseOrderName' as PurchaseOrderSearchType }),
     [error, setError] = useState(''),
     [loading, setLoading] = useState(true)
   const rows = loading || error ? [] : result.items
-  function change(page: number, value = query.search, type = query.searchType) {
+  function change(page: number, value = query.searchVal, type = query.searchType) {
     setLoading(true)
     setError('')
-    setQuery({ page, search: value, searchType: type })
+    setQuery({ page, searchVal: value, searchType: type })
   }
   useEffect(() => {
     let active = true
@@ -78,7 +79,7 @@ export function PurchaseOrderList() {
                 rows: rows.map((r) => [
                   r.orderId,
                   r.documentNo,
-                  r.title,
+                  r.purchaseOrderName,
                   dateInput(r.orderDate),
                   r.totalAmount,
                   documentStatusLabels[r.status] ?? r.status,
@@ -98,11 +99,11 @@ export function PurchaseOrderList() {
       </div>
       <TypedSearchForm
         options={[{ value: 'id', label: '문서번호' }, { value: 'documentNo', label: '관리번호' },
-          { value: 'title', label: '제목' }, { value: 'createdBy', label: '작성자' }]}
-        searchType={searchType} onSearchTypeChange={setSearchType}
+          { value: 'purchaseOrderName', label: '발주명' }, { value: 'createdBy', label: '작성자' }]}
+        searchType={searchType} onSearchTypeChange={(value) => setSearchType(value as PurchaseOrderSearchType)}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={(event) => { event.preventDefault(); change(1, search.trim(), searchType) }}
-        onReset={() => { setSearch(''); setSearchType('title'); change(1, '', 'title') }}
+        onReset={() => { setSearch(''); setSearchType('purchaseOrderName'); change(1, '', 'purchaseOrderName') }}
       />
       {error && <p role="alert">{error}</p>}
       <DataTable
@@ -121,14 +122,14 @@ export function PurchaseOrderList() {
             render: (r) => r.documentNo || '—',
           },
           {
-            key: 'title',
+            key: 'purchaseOrderName',
             label: '제목',
             render: (r) => (
               <Link
                 className="text-blue-700 underline"
                 to={`${base}/${r.orderId}`}
               >
-                {r.title}
+                {r.purchaseOrderName}
               </Link>
             ),
           },

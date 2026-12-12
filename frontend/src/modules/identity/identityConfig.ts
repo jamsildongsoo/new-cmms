@@ -17,7 +17,7 @@ export const configs: Record<
     idKey: 'userId',
     fields: [
       { key: 'userId', label: '사용자 ID', required: true },
-      { key: 'name', label: '이름', required: true },
+      { key: 'userName', label: '이름', required: true },
       {
         key: 'password',
         label: '비밀번호 (미입력 시 현재 비밀번호 유지)',
@@ -29,7 +29,7 @@ export const configs: Record<
       { key: 'accessScope', label: '조회 범위', required: true },
       { key: 'email', label: '이메일', type: 'email' },
       { key: 'phoneNumber', label: '전화번호' },
-      { key: 'title', label: '직책' },
+      { key: 'userTitle', label: '직책' },
       { key: 'position', label: '직위' },
     ],
   },
@@ -39,7 +39,7 @@ export const configs: Record<
     idKey: 'roleId',
     fields: [
       { key: 'roleId', label: '역할 ID', required: true },
-      { key: 'name', label: '명칭', required: true },
+      { key: 'roleName', label: '명칭', required: true },
     ],
   },
 }

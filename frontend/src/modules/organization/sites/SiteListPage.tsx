@@ -42,7 +42,7 @@ export function SiteListPage() {
               printDocument({
                 title: '사업장 목록',
                 columns: ['코드', '명칭'],
-                rows: rows.map((row) => [row.siteId, row.name]),
+                rows: rows.map((row) => [row.siteId, row.siteName]),
               })
             }
           >
@@ -75,7 +75,7 @@ export function SiteListPage() {
               </Link>
             ),
           },
-          { key: 'name', label: '명칭', render: (row) => row.name },
+          { key: 'siteName', label: '명칭', render: (row) => row.siteName },
         ]}
         rows={rows}
         emptyText={isLoading ? '불러오는 중…' : '조회된 사업장이 없습니다.'}

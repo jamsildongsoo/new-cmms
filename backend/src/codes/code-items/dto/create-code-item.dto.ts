@@ -9,7 +9,7 @@ export class CreateCodeItemDto {
   codeItemId: string;
 
   @IsString()
-  name: string;
+  codeItemName: string;
 
   @IsOptional()
   @Type(() => Number)

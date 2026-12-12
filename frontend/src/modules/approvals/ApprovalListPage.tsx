@@ -25,7 +25,7 @@ const boxes: { key: ApprovalBox; label: string }[] = [
 ]
 const emptyFilter: { search: string; searchType: ApprovalSearchType } = {
   search: '',
-  searchType: 'title',
+  searchType: 'approvalName',
 }
 const pageSize = 20
 
@@ -52,7 +52,7 @@ export function ApprovalListPage() {
     getApprovalBox(activeBox, {
       page,
       limit: pageSize,
-      search: query.search || undefined,
+      searchVal: query.search || undefined,
       searchType: query.search ? query.searchType : undefined,
     })
       .then((data) => {
@@ -144,7 +144,7 @@ export function ApprovalListPage() {
           >
             <option value="approvalId">문서번호</option>
             <option value="documentNo">관리번호</option>
-            <option value="title">제목</option>
+            <option value="approvalName">제목</option>
             <option value="submitterId">작성자</option>
           </Select>
         </label>
@@ -216,15 +216,15 @@ export function ApprovalListPage() {
             render: (row) => formatDateOnly(row.completedAt),
           },
           {
-            key: 'title',
+            key: 'approvalName',
             label: '제목',
             render: (row) => (
               <Link
-                title={row.title}
+                title={row.approvalName}
                 className="block truncate text-blue-700 hover:underline"
                 to={`/approvals/${encodeURIComponent(row.approvalId)}`}
               >
-                {row.title}
+                {row.approvalName}
               </Link>
             ),
           },
@@ -233,7 +233,7 @@ export function ApprovalListPage() {
             label: '작성자 / 부서 / 직책',
             render: (row) => (
               <span title={row.submitterId}>
-                {[row.submitterName, row.submitterDeptName, row.submitterTitle]
+                {[row.submitterUserName, row.submitterDeptName, row.submitterUserTitle]
                   .filter(Boolean)
                   .join(' / ') || row.submitterId}
               </span>

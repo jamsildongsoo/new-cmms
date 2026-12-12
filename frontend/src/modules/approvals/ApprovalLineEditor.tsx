@@ -106,7 +106,7 @@ export function ApprovalLineEditor({
                       </span>
                     </div>
                     <div className="mt-0.5 text-slate-500">
-                      {[step.deptName, step.title, step.position]
+                      {[step.deptName, step.userTitle, step.position]
                         .filter(Boolean)
                         .join(' / ')}
                     </div>

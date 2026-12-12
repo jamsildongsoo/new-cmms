@@ -27,7 +27,7 @@ export async function printApprovalDetail(
       <td>${escapeHtml(step.userName || step.userId)}</td>
       <td>${escapeHtml(step.deptName || step.deptId || '-')}</td>
       <td>${escapeHtml(step.position || '-')}</td>
-      <td>${escapeHtml(step.title || '-')}</td>
+      <td>${escapeHtml(step.userTitle || '-')}</td>
       <td>${escapeHtml(stepLabels[step.type] ?? step.type)}</td>
       <td>${escapeHtml(stepStatus(step))}</td>
       <td>${escapeHtml(step.type === 'REFERENCE' ? '-' : formatDate(step.actedAt) || '-')}</td>
@@ -48,7 +48,7 @@ export async function printApprovalDetail(
     : '<tr><td colspan="2">첨부파일 없음</td></tr>'
 
   printDocument({
-    title: approval.title,
+    title: approval.approvalName,
     landscape: true,
     fields: [
       ['문서번호', approval.approvalId],

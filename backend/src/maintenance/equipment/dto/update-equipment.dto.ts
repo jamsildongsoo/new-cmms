@@ -18,7 +18,7 @@ export class UpdateEquipmentDto {
   @IsOptional()
   @IsString()
   @MaxLength(150)
-  name?: string;
+  equipmentName?: string;
 
   @IsOptional()
   @IsString()

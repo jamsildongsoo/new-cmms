@@ -17,7 +17,7 @@ export function printPurchaseRequest({
   record: PurchaseRequestRecord | null
   form: Record<
     | 'documentNo'
-    | 'title'
+    | 'purchaseRequestName'
     | 'date'
     | 'dueDate'
     | 'requesterId'
@@ -32,7 +32,7 @@ export function printPurchaseRequest({
     fields: [
       ['문서번호', record?.requestId],
       ['관리번호', form.documentNo],
-      ['제목', form.title],
+      ['요청명', form.purchaseRequestName],
       ['일자', form.date],
       ['필요일/납기', form.dueDate],
       ['담당자', form.requesterId],

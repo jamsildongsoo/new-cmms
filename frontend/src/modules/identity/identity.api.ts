@@ -3,13 +3,13 @@ import { http } from '@/shared/api/http'
 export type Resource = 'users' | 'roles'
 export type IdentityRow = Record<string, string | boolean | null>
 export interface Choice {
-  id: string
-  name: string
+  value: string
+  label: string
 }
 export interface UserOptions {
-  sites: Choice[]
-  departments: Choice[]
-  roles: Choice[]
+  sites: { siteId: string; siteName: string }[]
+  departments: { deptId: string; deptName: string }[]
+  roles: { roleId: string; roleName: string }[]
 }
 
 export async function listRecords(resource: Resource) {
@@ -53,7 +53,7 @@ export interface PermissionOption {
   module: string
   moduleLabel: string
   action: string
-  name: string
+  permissionName: string
 }
 export async function getRolePermissionOptions() {
   return (await http.get<PermissionOption[]>('/roles/permission-options')).data

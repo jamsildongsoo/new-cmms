@@ -10,7 +10,7 @@ function fixture() {
   const user = {
     companyId: 'CR',
     userId: 'worker',
-    name: 'Worker',
+    userName: 'Worker',
     siteId: 'OLD-SITE',
     deptId: 'OLD-DEPT',
     roleId: 'WORKER',
@@ -22,8 +22,8 @@ function fixture() {
       (where as { deleteYn?: string }).deleteYn === 'N'
         ? null
         : entity === Site
-          ? { name: 'Old site', deleteYn: 'Y' }
-          : { name: 'Old department', deleteYn: 'Y' },
+          ? { siteName: 'Old site', deleteYn: 'Y' }
+          : { deptName: 'Old department', deleteYn: 'Y' },
     ),
     find: jest.fn(async (_entity: unknown, _options: unknown) => []),
   };
@@ -54,9 +54,9 @@ function fixture() {
 describe('UsersService organization selection', () => {
   it('keeps deleted site/department IDs while active-only display lookups return no name', async () => {
     const { service, manager } = fixture();
-    const saved = await service.update(context, 'worker', { name: 'Renamed' });
+    const saved = await service.update(context, 'worker', { userName: 'Renamed' });
     expect(saved).toMatchObject({
-      name: 'Renamed',
+      userName: 'Renamed',
       siteId: 'OLD-SITE',
       deptId: 'OLD-DEPT',
       siteName: null,
@@ -74,7 +74,7 @@ describe('UsersService organization selection', () => {
     const saved = await service.create(context, {
       userId: 'new',
       password: 'test-password',
-      name: 'New user',
+      userName: 'New user',
       siteId: 'SELECTED-SITE',
       deptId: 'SELECTED-DEPT',
       roleId: 'WORKER',
@@ -112,12 +112,12 @@ describe('UsersService organization selection', () => {
     user.siteId = null;
     user.deptId = null;
     const saved = await service.update(context, 'worker', {
-      name: 'Administrator',
+      userName: 'Administrator',
       siteId: null,
       deptId: null,
     });
     expect(saved).toMatchObject({
-      name: 'Administrator',
+      userName: 'Administrator',
       siteId: null,
       deptId: null,
     });

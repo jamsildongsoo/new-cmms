@@ -59,26 +59,26 @@ describe('Site-scoped warehouse keys', () => {
     await service.create(actor, {
       siteId: 'S1',
       warehouseId: 'W01',
-      name: '제1창고',
+      warehouseName: '제1창고',
     });
     await service.create(actor, {
       siteId: 'S2',
       warehouseId: 'W01',
-      name: '제2창고',
+      warehouseName: '제2창고',
     });
     await service.create(
       { ...actor, companyId: 'B' },
-      { siteId: 'S1', warehouseId: 'W01', name: '다른회사 창고' },
+      { siteId: 'S1', warehouseId: 'W01', warehouseName: '다른회사 창고' },
     );
     await expect(
-      service.create(actor, { siteId: 'S1', warehouseId: 'W01', name: '중복' }),
+      service.create(actor, { siteId: 'S1', warehouseId: 'W01', warehouseName: '중복' }),
     ).rejects.toMatchObject({ status: 409 });
     await service.remove(actor, 'S1', 'W01');
     await expect(
       service.create(actor, {
         siteId: 'S1',
         warehouseId: 'W01',
-        name: '번호재사용',
+        warehouseName: '번호재사용',
       }),
     ).rejects.toMatchObject({ status: 409 });
   });
@@ -87,23 +87,23 @@ describe('Site-scoped warehouse keys', () => {
     await service.create(actor, {
       siteId: 'S1',
       warehouseId: 'W01',
-      name: '창고1',
+      warehouseName: '창고1',
     });
     await service.create(actor, {
       siteId: 'S2',
       warehouseId: 'W01',
-      name: '창고2',
+      warehouseName: '창고2',
     });
-    const saved = await service.update(actor, 'S2', 'W01', { name: '변경2' });
+    const saved = await service.update(actor, 'S2', 'W01', { warehouseName: '변경2' });
     expect(saved).toMatchObject({
       companyId: 'A',
       siteId: 'S2',
       warehouseId: 'W01',
-      name: '변경2',
+      warehouseName: '변경2',
       createdBy: 'editor',
       updatedBy: 'editor',
     });
-    expect((await service.findOne(actor, 'S1', 'W01')).name).toBe('창고1');
+    expect((await service.findOne(actor, 'S1', 'W01')).warehouseName).toBe('창고1');
     expect(repository.findOneBy).toHaveBeenCalledWith({
       companyId: 'A',
       siteId: 'S2',
@@ -114,7 +114,7 @@ describe('Site-scoped warehouse keys', () => {
       service.findOne({ ...actor, companyId: 'B' }, 'S1', 'W01'),
     ).rejects.toMatchObject({ status: 404 });
     await expect(
-      service.update(actor, 'MISSING', 'W01', { name: '변경' }),
+      service.update(actor, 'MISSING', 'W01', { warehouseName: '변경' }),
     ).rejects.toMatchObject({ status: 404 });
   });
   it('soft deletes only one site key and preserves audit fields', async () => {
@@ -122,12 +122,12 @@ describe('Site-scoped warehouse keys', () => {
     await service.create(actor, {
       siteId: 'S1',
       warehouseId: 'W01',
-      name: '창고1',
+      warehouseName: '창고1',
     });
     await service.create(actor, {
       siteId: 'S2',
       warehouseId: 'W01',
-      name: '창고2',
+      warehouseName: '창고2',
     });
     expect(
       await service.remove({ ...actor, userId: 'deleter' }, 'S1', 'W01'),
@@ -145,16 +145,16 @@ describe('Site-scoped warehouse keys', () => {
   it('requires site and trims both identifiers', async () => {
     const { service, repository } = fixture();
     await expect(
-      service.create(actor, { siteId: ' ', warehouseId: 'W', name: '창고' }),
+      service.create(actor, { siteId: ' ', warehouseId: 'W', warehouseName: '창고' }),
     ).rejects.toMatchObject({ status: 400 });
     expect(repository.save).not.toHaveBeenCalled();
     expect(
       await service.create(actor, {
         siteId: ' S1 ',
         warehouseId: ' W01 ',
-        name: ' 창고 ',
+        warehouseName: ' 창고 ',
       }),
-    ).toMatchObject({ siteId: 'S1', warehouseId: 'W01', name: '창고' });
+    ).toMatchObject({ siteId: 'S1', warehouseId: 'W01', warehouseName: '창고' });
   });
   it('orders the company list by site then warehouse', async () => {
     const { service, repository } = fixture();
@@ -174,7 +174,7 @@ describe('Site-scoped warehouse keys', () => {
       ),
     );
     await expect(
-      service.create(actor, { siteId: 'S1', warehouseId: 'W01', name: '창고' }),
+      service.create(actor, { siteId: 'S1', warehouseId: 'W01', warehouseName: '창고' }),
     ).rejects.toMatchObject({ status: 409 });
   });
   it('rejects missing site at creation and immutable keys in update DTO', async () => {
@@ -182,7 +182,7 @@ describe('Site-scoped warehouse keys', () => {
       await validate(
         plainToInstance(CreateWarehouseDto, {
           warehouseId: 'W01',
-          name: '창고',
+          warehouseName: '창고',
         }),
       ),
     ).toEqual(
@@ -193,7 +193,7 @@ describe('Site-scoped warehouse keys', () => {
         siteId: 'OTHER',
         warehouseId: 'W02',
         companyId: 'B',
-        name: '변경',
+        warehouseName: '변경',
       }),
       { whitelist: true, forbidNonWhitelisted: true },
     );

@@ -3,7 +3,7 @@ import type { Equipment, EquipmentPayload } from './equipment.api'
 
 export const equipmentFields = [
   ['equipmentId', '설비번호'],
-  ['name', '설비명'],
+  ['equipmentName', '설비명'],
   ['siteId', '사업장'],
   ['deptId', '담당 부서'],
   ['typeCode', '설비 유형'],
@@ -95,7 +95,7 @@ export const equipmentFieldGroups: { label: string; keys: string[] }[] = [
     label: '일반정보',
     keys: [
       'equipmentId',
-      'name',
+      'equipmentName',
       'siteId',
       'deptId',
       'typeCode',

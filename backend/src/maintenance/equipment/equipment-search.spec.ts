@@ -21,14 +21,14 @@ it('searches equipment type labels and limits OWN_SITE results to the assigned s
     );
     await dataSource.getRepository(CodeItem).save({
       companyId: 'A', codeId: CodeGroup.EQUIP_TYPE,
-      codeItemId: 'PUMP', name: '펌프',
+      codeItemId: 'PUMP', codeItemName: '펌프',
     });
     for (const [siteId, equipmentId] of [['S1', 'EQ1'], ['S2', 'EQ2']]) {
       await dataSource.getRepository(Site).save({
-        companyId: 'A', siteId, name: siteId, createdBy: 'admin',
+        companyId: 'A', siteId, siteName: siteId, createdBy: 'admin',
       });
       await dataSource.getRepository(Equipment).save({
-        companyId: 'A', siteId, equipmentId, name: equipmentId,
+        companyId: 'A', siteId, equipmentId, equipmentName: equipmentId,
         typeCode: 'PUMP', deptId: 'D1', createdBy: 'admin',
       });
     }

@@ -16,7 +16,7 @@ import { UpdateMaterialDto } from './dto/update-material.dto';
 const actor = { companyId: 'A', userId: 'editor' } as UserContext;
 const payload = {
   materialId: 'MAT-1',
-  name: '베어링',
+  materialName: '베어링',
   typeCode: 'PART',
   baseUnit: 'EA',
 };
@@ -46,8 +46,8 @@ function fixture() {
   const types = {
     find: jest.fn(async (query: { where: { codeId: string } }) =>
       query.where.codeId === 'UNIT'
-        ? [{ codeItemId: 'EA', name: '개' }]
-        : [{ codeItemId: 'PART', name: '부품' }],
+        ? [{ codeItemId: 'EA', codeItemName: '개' }]
+        : [{ codeItemId: 'PART', codeItemName: '부품' }],
     ),
   };
   const repository = {
@@ -86,7 +86,7 @@ describe('Material master', () => {
     const saved = await service.create(actor, {
       ...payload,
       materialId: ' MAT-1 ',
-      name: ' 베어링 ',
+      materialName: ' 베어링 ',
       maker: '  ',
       attachmentId: ' files ',
     });
@@ -97,7 +97,7 @@ describe('Material master', () => {
     expect(saved).toMatchObject({
       companyId: 'A',
       materialId: 'MAT-1',
-      name: '베어링',
+      materialName: '베어링',
       baseUnit: 'EA',
       maker: null,
       attachmentId: 'files',
@@ -137,11 +137,11 @@ describe('Material master', () => {
   it('allows an authorized editor to change another creator’s master and preserves audit/attachments', async () => {
     const { service, codes } = fixture();
     const saved = await service.update(actor, 'MAT-1', {
-      name: '교체 부품',
+      materialName: '교체 부품',
       note: ' 수정 ',
     });
     expect(saved).toMatchObject({
-      name: '교체 부품',
+      materialName: '교체 부품',
       createdBy: 'other-owner',
       updatedBy: 'editor',
       attachmentId: 'files',
@@ -199,7 +199,7 @@ describe('Material master', () => {
     expect(
       await service.findAll(actor, {
         page: 2,
-        searchType: 'name',
+        searchType: 'materialName',
         searchVal: ' bearing ',
       }),
     ).toMatchObject({ page: 2, limit: 20, total: 1 });
@@ -213,7 +213,7 @@ describe('Material master', () => {
       { deleteYn: 'N' },
     );
     expect(builder.andWhere).toHaveBeenCalledWith(
-      'material.name ILIKE :searchVal',
+      'material.materialName ILIKE :searchVal',
       { searchVal: '%bearing%' },
     );
     expect(builder.skip).toHaveBeenCalledWith(20);
@@ -221,7 +221,7 @@ describe('Material master', () => {
   it('rejects invalid search combinations and blank required master fields', async () => {
     const { service } = fixture();
     await expect(
-      service.findAll(actor, { searchType: 'name' }),
+      service.findAll(actor, { searchType: 'materialName' }),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
       service.update(actor, 'MAT-1', { baseUnit: '  ' }),

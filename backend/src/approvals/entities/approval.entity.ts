@@ -21,7 +21,7 @@ export class Approval extends AuditEntity {
   refId: string | null;
 
   @Column({ type: 'varchar', length: 200 })
-  title: string;
+  approvalName: string;
 
   @Column({ type: 'jsonb' })
   contentJson: unknown;

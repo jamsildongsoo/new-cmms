@@ -75,7 +75,7 @@ export function Topbar({
     profile?.userId === user?.userId && profile?.companyId === user?.companyId
       ? profile
       : null
-  const name = String(ownProfile?.name || user?.userId || '')
+  const name = String(ownProfile?.userName || user?.userId || '')
 
   return (
     <>

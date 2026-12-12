@@ -4,7 +4,7 @@ import { Input } from '@/shared/ui/Input'
 
 export interface LookupChoice {
   id: string
-  name: string
+  displayName: string
   detail?: string
 }
 
@@ -104,7 +104,7 @@ export function LookupInput({ label, value, onChange, search }: LookupInputProps
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(row)}
             >
-              <span className="font-medium">{row.id} / {row.name}</span>
+              <span className="font-medium">{row.id} / {row.displayName}</span>
               {row.detail && <span className="ml-2 text-slate-500">사업장 {row.detail}</span>}
             </li>
           ))}

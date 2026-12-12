@@ -11,7 +11,7 @@ describe('Company information updates', () => {
   it('updates business/contact information without changing the tenant code', async () => {
     const company = {
       companyId: 'CR',
-      name: 'Company',
+      companyName: 'Company',
       deleteYn: 'N',
     } as Company;
     const repository = {

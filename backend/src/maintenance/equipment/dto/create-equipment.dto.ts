@@ -20,7 +20,7 @@ export class CreateEquipmentDto {
 
   @IsString()
   @MaxLength(150)
-  name: string;
+  equipmentName: string;
 
   @IsString()
   @MaxLength(50)

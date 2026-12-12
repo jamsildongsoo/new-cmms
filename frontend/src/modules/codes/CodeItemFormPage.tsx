@@ -19,11 +19,11 @@ import type { FormMode } from '@/shared/types/form'
 
 interface CodeItemFormState {
   codeItemId: string
-  name: string
+  codeItemName: string
   sortOrder: string
 }
 
-const emptyForm: CodeItemFormState = { codeItemId: '', name: '', sortOrder: '' }
+const emptyForm: CodeItemFormState = { codeItemId: '', codeItemName: '', sortOrder: '' }
 
 const titles: Record<FormMode, string> = {
   create: '공통코드 신규 작성',
@@ -61,7 +61,7 @@ export function CodeItemFormPage({ mode }: { mode: FormMode }) {
         if (active) {
           setForm({
             codeItemId: item.codeItemId,
-            name: item.name,
+            codeItemName: item.codeItemName,
             sortOrder: String(item.sortOrder),
           })
         }
@@ -97,7 +97,7 @@ export function CodeItemFormPage({ mode }: { mode: FormMode }) {
     try {
       if (mode === 'edit' && codeItemId) {
         await updateCodeItem(codeId, codeItemId, {
-          name: form.name,
+          codeItemName: form.codeItemName,
           sortOrder: form.sortOrder,
         })
       } else {
@@ -144,9 +144,9 @@ export function CodeItemFormPage({ mode }: { mode: FormMode }) {
           </Field>
           <Field label="명칭" required>
             <Input
-              value={form.name}
+              value={form.codeItemName}
               disabled={readOnly || isLoading}
-              onChange={(event) => update('name', event.target.value)}
+              onChange={(event) => update('codeItemName', event.target.value)}
               required
             />
           </Field>

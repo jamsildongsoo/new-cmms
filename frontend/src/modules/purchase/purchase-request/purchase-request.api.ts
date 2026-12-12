@@ -7,6 +7,7 @@ import type {
 } from '../common/purchase.types'
 export type PurchaseRequestItem = PurchaseItemFields
 export interface PurchaseRequestRecord extends PurchaseDocumentFields {
+  purchaseRequestName: string
   requestId: string
   requestDate: string | null
   requiredDate: string | null
@@ -16,7 +17,7 @@ export interface PurchaseRequestRecord extends PurchaseDocumentFields {
 export type PurchaseRequestOptions = Omit<PurchaseOptionsFields, 'types'>
 export interface PurchaseRequestSave {
   documentNo?: string
-  title: string
+  purchaseRequestName: string
   siteId?: string | null
   deptId?: string | null
   requesterId?: string
@@ -30,19 +31,18 @@ export interface PurchaseRequestSave {
     itemId?: string
     materialId: string
     quantity: string
-    note?: string | null
   }[]
 }
 export type PurchaseRequestListItem = PurchaseRequestListFields
-import type { PurchaseListQuery, PurchasePage } from '../common/purchase.types'
+import type { PurchaseListQuery, PurchasePage, PurchaseRequestSearchType } from '../common/purchase.types'
 export const purchaseRequestBase = '/purchase-request'
 export const purchaseRequestLabel = '구매요청서'
 export const purchaseRequestApi = {
-  list: async (params: PurchaseListQuery) =>
+  list: async (params: PurchaseListQuery<PurchaseRequestSearchType>) =>
     (
       await http.get<PurchasePage<PurchaseRequestListItem>>(
         purchaseRequestBase,
-        { params },
+        { params: { ...params, searchType: params.searchVal?.trim() ? params.searchType : undefined, searchVal: params.searchVal?.trim() || undefined } },
       )
     ).data,
   get: async (id: string) =>

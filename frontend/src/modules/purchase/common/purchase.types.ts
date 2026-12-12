@@ -7,12 +7,10 @@ export interface PurchaseItemFields {
   spec: string | null
   baseUnit: string
   quantity: string
-  note: string | null
 }
 export interface PurchaseDocumentFields extends AuditFields {
   companyId: string
   documentNo: string
-  title: string
   status: DocumentStatus
   siteId: string | null
   deptId: string | null
@@ -26,7 +24,7 @@ export interface PurchaseDocumentFields extends AuditFields {
 export interface PurchaseRequestListFields {
   requestId: string
   documentNo: string
-  title: string
+  purchaseRequestName: string
   requestDate: string | null
   requiredDate: string | null
   siteId: string | null
@@ -39,7 +37,7 @@ export interface PurchaseRequestListFields {
 export interface PurchaseOptionsFields {
   materials: {
     materialId: string
-    name: string
+    materialName: string
     spec: string | null
     baseUnit: string
   }[]
@@ -50,10 +48,12 @@ export interface PurchaseOptionsFields {
 }
 
 // API 계약: backend/src/purchase/common/purchase-search.dto.ts 및 각 목록 응답과 함께 수정한다.
-export interface PurchaseListQuery {
+export type PurchaseRequestSearchType = 'id' | 'documentNo' | 'purchaseRequestName' | 'createdBy'
+export type PurchaseOrderSearchType = 'id' | 'documentNo' | 'purchaseOrderName' | 'createdBy'
+export interface PurchaseListQuery<TSearchType extends string> {
   page?: number
-  search?: string
-  searchType?: string
+  searchVal?: string
+  searchType?: TSearchType
 }
 export interface PurchasePage<T> {
   items: T[]

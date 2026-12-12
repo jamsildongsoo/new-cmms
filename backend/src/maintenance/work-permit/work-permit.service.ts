@@ -37,6 +37,7 @@ export class WorkPermitService {
     return new WorkPermitService(
       manager.getRepository(WorkPermit),
       this.requests.withManager(manager),
+      this.documentPolicy,
     );
   }
 
@@ -65,7 +66,7 @@ export class WorkPermitService {
       'p.status',
     ]);
     // 설비번호는 직접 입력 참고값이다. 검색 대상은 문서번호·관리번호·작업명만 둔다.
-    applyTypedSearch(query, filter.search, filter.searchType, { id: 'p.workPermitId', documentNo: 'p.documentNo', title: "p.data->>'title'", createdBy: 'p.createdBy' }, ['p.workPermitId', 'p.documentNo', "p.data->>'title'"]);
+    applyTypedSearch(query, filter.searchType, filter.searchVal, { id: 'p.workPermitId', documentNo: 'p.documentNo', workPermitName: "p.data->>'workPermitName'", createdBy: 'p.createdBy' });
     const [rows, total] = await query
       .orderBy('p.createdAt', 'DESC')
       .addOrderBy('p.workPermitId', 'DESC')
@@ -76,7 +77,7 @@ export class WorkPermitService {
       items: rows.map((row) => ({
         workPermitId: row.workPermitId,
         documentNo: row.documentNo,
-        title: row.data.title,
+        workPermitName: row.data.workPermitName,
         equipmentName: row.data.equipmentName ?? '',
         permitFrom: row.data.startTime,
         permitTo: row.data.endTime,
@@ -101,28 +102,27 @@ export class WorkPermitService {
         userId: In([row.issuerId, row.approverId]),
         deleteYn: 'N',
       },
-      select: { userId: true, name: true },
+      select: { userId: true, userName: true },
     });
     return Object.assign({}, row, {
       issuerName:
-        users.find((person) => person.userId === row.issuerId)?.name ?? null,
+        users.find((person) => person.userId === row.issuerId)?.userName ?? null,
       approverName:
-        users.find((person) => person.userId === row.approverId)?.name ?? null,
+        users.find((person) => person.userId === row.approverId)?.userName ?? null,
     });
   }
   async options(user: UserContext) {
-    this.query(user);
     const [users, sites, departments] = await Promise.all([
       this.repository.manager.getRepository(User).find({ where: { companyId: user.companyId, deleteYn: 'N' }, order: { userId: 'ASC' } }),
       this.repository.manager.getRepository(Site).find({ where: { companyId: user.companyId, deleteYn: 'N' } }),
       this.repository.manager.getRepository(Department).find({ where: { companyId: user.companyId, deleteYn: 'N' } }),
     ]);
     return {
-      sites: sites.map(({ siteId, name }) => ({ value: siteId, label: name })),
-      departments: departments.map(({ deptId, name }) => ({ value: deptId, label: name })),
+      sites: sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName })),
+      departments: departments.map(({ deptId, deptName }) => ({ value: deptId, label: deptName })),
       templates: PERMIT_TEMPLATES,
-      names: PERMIT_NAMES,
-      users: users.map((u) => ({ value: u.userId, label: u.name })),
+      permitTypeNames: PERMIT_NAMES,
+      users: users.map((u) => ({ value: u.userId, label: u.userName })),
     };
   }
   /** 허가기간·허가 유형·담당자 등 작업허가 고유 조건을 검사한다. 특수 시간 형식은 이 모듈에서 관리한다. */
@@ -259,7 +259,7 @@ export class WorkPermitService {
     const fields = [
       ['허가번호', row.workPermitId],
       ['관리번호', row.documentNo],
-      ['작업명', row.data.title],
+      ['작업명', row.data.workPermitName],
       ['작업지역', row.data.location],
       ['설비번호', row.data.equipmentNo ?? ''],
       ['허가기간', `${row.data.startTime} ~ ${row.data.endTime}`],
@@ -274,7 +274,7 @@ export class WorkPermitService {
     return {
       refModule: ModuleCode.PERMIT,
       refId: id,
-      title: `[작업허가] ${row.data.title}`,
+      approvalName: `[작업허가] ${row.data.workPermitName}`,
       attachmentId: row.attachmentId,
       sourceAttachmentIds:
         source?.attachmentId && source.attachmentId !== row.attachmentId

@@ -13,9 +13,9 @@ export interface InventoryVariant {
 }
 export interface SystemMetadata {
   numericPrecision: NumericPrecision
-  modules: { code: string; name: string; label: string }[]
+  modules: { code: string; moduleName: string; label: string }[]
   documentStatuses: { value: DocumentStatus; label: string }[]
-  codeGroups: { codeId: string; name: string; label: string }[]
+  codeGroups: { codeId: string; codeGroupName: string; label: string }[]
   inventoryVariants: InventoryVariant[]
   inventoryStatuses: CodeOption[]
   accessScopes: CodeOption[]

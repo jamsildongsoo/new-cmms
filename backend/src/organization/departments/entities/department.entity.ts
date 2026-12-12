@@ -10,7 +10,7 @@ export class Department extends AuditEntity {
   deptId: string;
 
   @Column({ type: 'varchar', length: 100 })
-  name: string;
+  deptName: string;
 
   @Column({ type: 'varchar', length: 30, nullable: true })
   parentDeptId: string | null;

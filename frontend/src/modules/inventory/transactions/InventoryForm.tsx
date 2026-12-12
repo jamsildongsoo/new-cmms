@@ -70,7 +70,7 @@ function InventoryEditor({
     [source, setSource] = useState<PurchaseReceiptSource | null>(null)
   const [form, setForm] = useState({
     documentNo: '',
-    title: '',
+    inventoryDocumentName: '',
     type: menu.type as InventoryType,
     kind: menu.kind as InventoryKind | null,
     postingDate: todayDateInput(),
@@ -115,7 +115,7 @@ function InventoryEditor({
               .catch(() => undefined)
           setForm({
             documentNo: r.documentNo,
-            title: r.title,
+            inventoryDocumentName: r.inventoryDocumentName,
             type: r.type,
             kind: r.kind,
             postingDate: dateInput(r.postingDate),
@@ -174,7 +174,7 @@ function InventoryEditor({
       setForm((f) => ({
         ...f,
         refId: value,
-        title: f.title || src.title,
+        inventoryDocumentName: f.inventoryDocumentName || src.purchaseOrderName,
         siteId: src.siteId,
         warehouseId: '',
       }))
@@ -183,7 +183,6 @@ function InventoryEditor({
           ...i,
           itemId: crypto.randomUUID(),
           amount: '0',
-          note: null,
         })),
       )
     } catch (e) {
@@ -201,7 +200,7 @@ function InventoryEditor({
       const saved = await inventoryApi.create({
         ...form,
         documentNo: '',
-        title: purchaseIn ? source?.title ?? '구매입고' : `${menu.label} ${dateValue(form.postingDate)}`,
+        inventoryDocumentName: purchaseIn ? source?.purchaseOrderName ?? '구매입고' : `${menu.label} ${dateValue(form.postingDate)}`,
         note: null,
         type: form.type,
         kind: form.kind,
@@ -218,7 +217,6 @@ function InventoryEditor({
           unitPrice: i.unitPrice,
           ...(form.type === 'ADJUST' ? { amount: i.amount } : {}),
           refItemId: i.refItemId,
-          note: null,
         })),
       })
       setRecord(saved)
@@ -450,7 +448,7 @@ function InventoryEditor({
             <option value="">선택</option>
             {wh.map((w) => (
               <option key={`${w.siteId}:${w.warehouseId}`} value={JSON.stringify([w.siteId, w.warehouseId])}>
-                {w.siteId} / {codeName(w.warehouseId, w.name)}
+                {w.siteId} / {codeName(w.warehouseId, w.warehouseName)}
               </option>
             ))}
           </Select>
@@ -475,7 +473,7 @@ function InventoryEditor({
             </Select>
           </Field>
           <Field label="구매발주명" className="order-7 min-w-0 xl:col-span-9">
-            <Input readOnly value={options.orders.find((o) => o.orderId === form.refId)?.title ?? source?.title ?? ''} />
+            <Input readOnly value={options.orders.find((o) => o.orderId === form.refId)?.purchaseOrderName ?? source?.purchaseOrderName ?? ''} />
           </Field></>
         )}
         {record?.refId && (
@@ -523,7 +521,7 @@ function InventoryEditor({
                       key={JSON.stringify([w.siteId, w.warehouseId])}
                       value={JSON.stringify([w.siteId, w.warehouseId])}
                     >
-                      {w.siteId} / {codeName(w.warehouseId, w.name)}
+                      {w.siteId} / {codeName(w.warehouseId, w.warehouseName)}
                     </option>
                   ))}
               </Select>

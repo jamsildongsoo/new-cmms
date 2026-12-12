@@ -4,5 +4,5 @@ export class UpdateSiteDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  name?: string;
+  siteName?: string;
 }

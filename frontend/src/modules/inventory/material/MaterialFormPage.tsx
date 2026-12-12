@@ -138,7 +138,7 @@ function MaterialEditor({ mode, id }: { mode: FormMode; id?: string }) {
   }
 
   const renderField = ([key, label]: (typeof materialFields)[number]) => {
-    const required = ['materialId', 'name', 'typeCode', 'baseUnit'].includes(
+    const required = ['materialId', 'materialName', 'typeCode', 'baseUnit'].includes(
       key,
     )
     const choices =
@@ -155,7 +155,7 @@ function MaterialEditor({ mode, id }: { mode: FormMode; id?: string }) {
     const maxLength = (
       {
         materialId: 50,
-        name: 150,
+        materialName: 150,
         typeCode: 50,
         baseUnit: 30,
         maker: 100,
@@ -265,7 +265,7 @@ function MaterialEditor({ mode, id }: { mode: FormMode; id?: string }) {
             {materialFields.filter(([key]) => key === 'materialId').map(renderField)}
           </div>
           <div className="min-w-0 xl:col-span-6">
-            {materialFields.filter(([key]) => key === 'name').map(renderField)}
+            {materialFields.filter(([key]) => key === 'materialName').map(renderField)}
           </div>
           <div className="min-w-0 xl:col-span-3">
             {materialFields.filter(([key]) => key === 'typeCode').map(renderField)}

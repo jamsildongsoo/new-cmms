@@ -1,7 +1,7 @@
 export interface MaterialResponseDto {
   companyId: string;
   materialId: string;
-  name: string;
+  materialName: string;
   typeCode: string;
   baseUnit: string;
   spec: string | null;

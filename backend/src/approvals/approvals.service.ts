@@ -1,4 +1,5 @@
 import { ApprovalQueryDto } from './dto/approval-query.dto';
+import { applyTypedSearch } from '../common/utils/typed-search.util';
 import { normalizePaginationQuery } from '../common/utils/pagination.util';
 import { PaginatedResponseDto } from '../common/dto/paginated-response.dto';
 import { ApprovalStepResult, ApprovalStepType } from './approval.constant';
@@ -26,7 +27,6 @@ import { Department } from '../organization/departments/entities/department.enti
 import { UserContext } from '../auth/types/user-context.type';
 import { DocumentStatus } from '../common/constants/document-status';
 import { DocumentPolicyService } from '../common/policy/document-policy.service';
-import { assertDraft } from '../common/utils/document-status.util';
 import { ApprovalActionDto } from './dto/approval-action.dto';
 import {
   ApprovalResponseDto,
@@ -240,14 +240,14 @@ export class ApprovalsService {
           deleteYn: 'N',
         })
       : [];
-    const deptNames = new Map(departments.map((d) => [d.deptId, d.name]));
+    const deptNames = new Map(departments.map((d) => [d.deptId, d.deptName]));
     for (const user of users) {
       directory.set(user.userId, {
         userId: user.userId,
-        userName: user.name,
+        userName: user.userName,
         deptId: user.deptId,
         deptName: user.deptId ? (deptNames.get(user.deptId) ?? null) : null,
-        title: user.title,
+        userTitle: user.userTitle,
         position: user.position,
       });
     }
@@ -298,7 +298,7 @@ export class ApprovalsService {
       documentNo: this.normalizeNullableString(dto.documentNo) ?? '',
       refModule,
       refId,
-      title: this.requireTrimmedString(dto.title, 'title'),
+      approvalName: this.requireTrimmedString(dto.approvalName, 'approvalName'),
       contentJson: this.requireContentJson(dto.contentJson),
       submitterId: userContext.userId,
       status: DocumentStatus.DRAFT,
@@ -332,7 +332,7 @@ export class ApprovalsService {
       .select([
         'a.approvalId',
         'a.documentNo',
-        'a.title',
+        'a.approvalName',
         'a.submitterId',
         'a.status',
         'a.submittedAt',
@@ -391,11 +391,10 @@ export class ApprovalsService {
           ),
         )
         .setParameter('reference', ApprovalStepType.REFERENCE);
-    if (filter.search?.trim()) {
-      const search = `%${filter.search.trim().replace(/[\\%_]/g, '\\$&')}%`;
-      const field = filter.searchType ?? 'title';
-      query.andWhere(`a.${field} ILIKE :search`, { search });
-    }
+    applyTypedSearch(query, filter.searchType, filter.searchVal, {
+      approvalId: 'a.approvalId', documentNo: 'a.documentNo',
+      approvalName: 'a.approvalName', submitterId: 'a.submitterId',
+    });
     const [items, total] = await query
       .orderBy('a.createdAt', 'DESC')
       .addOrderBy('a.approvalId', 'DESC')
@@ -418,18 +417,18 @@ export class ApprovalsService {
           deleteYn: 'N',
         })
       : [];
-    const deptNames = new Map(departments.map((department) => [department.deptId, department.name]));
+    const deptNames = new Map(departments.map((department) => [department.deptId, department.deptName]));
     const submitterInfo = new Map(submitters.map((user) => [user.userId, {
-      name: user.name,
+      userName: user.userName,
       deptName: user.deptId ? deptNames.get(user.deptId) ?? null : null,
-      title: user.title,
+      userTitle: user.userTitle,
     }]));
     return {
       items: items.map(
         ({
           approvalId,
           documentNo,
-          title,
+          approvalName,
           submitterId,
           status,
           submittedAt,
@@ -437,14 +436,14 @@ export class ApprovalsService {
         }) => ({
           approvalId,
           documentNo,
-          title,
+          approvalName,
           submitterId,
           status,
           submittedAt,
           completedAt,
-          submitterName: submitterInfo.get(submitterId)?.name ?? null,
+          submitterUserName: submitterInfo.get(submitterId)?.userName ?? null,
           submitterDeptName: submitterInfo.get(submitterId)?.deptName ?? null,
-          submitterTitle: submitterInfo.get(submitterId)?.title ?? null,
+          submitterUserTitle: submitterInfo.get(submitterId)?.userTitle ?? null,
         }),
       ),
       total,
@@ -501,7 +500,7 @@ export class ApprovalsService {
       approvalId,
     );
     this.documentPolicy.assertOwner(approval, userContext.userId);
-    assertDraft(approval.status);
+    this.documentPolicy.assertDraft(approval);
 
     if (approval.refModule === ModuleCode.PERMIT) {
       if (
@@ -543,8 +542,8 @@ export class ApprovalsService {
     if (dto.refId !== undefined) {
       approval.refId = this.normalizeNullableString(dto.refId);
     }
-    if (dto.title !== undefined) {
-      approval.title = this.requireTrimmedString(dto.title, 'title');
+    if (dto.approvalName !== undefined) {
+      approval.approvalName = this.requireTrimmedString(dto.approvalName, 'approvalName');
     }
     if (dto.contentJson !== undefined) {
       approval.contentJson = this.requireContentJson(dto.contentJson);
@@ -578,7 +577,7 @@ export class ApprovalsService {
       approvalId,
     );
     this.documentPolicy.assertOwner(approval, userContext.userId);
-    assertDraft(approval.status);
+    this.documentPolicy.assertDraft(approval);
 
     approval.deleteYn = 'Y';
     approval.updatedBy = userContext.userId;
@@ -608,7 +607,7 @@ export class ApprovalsService {
       approvalId,
     );
     this.documentPolicy.assertOwner(approval, userContext.userId);
-    assertDraft(approval.status);
+    this.documentPolicy.assertDraft(approval);
 
     const steps = await this.findSteps(userContext.companyId, [
       approval.approvalId,
@@ -660,7 +659,7 @@ export class ApprovalsService {
         userContext,
         approval.refId,
       );
-      approval.title = locked.title;
+      approval.approvalName = locked.approvalName;
       approval.contentJson = locked.contentJson;
     }
     // 원본의 최신 그룹을 실제 상신 시 다시 연결한다. 클라이언트의 첨부 ID는 신뢰하지 않는다.
@@ -1099,7 +1098,7 @@ export class ApprovalsService {
   ): string {
     if (typeof value !== 'string' || value.trim() === '') {
       throw new BadRequestException(
-        `${fieldName === 'title' ? '제목' : fieldName} 항목을 입력해 주세요.`,
+        `${fieldName === 'approvalName' ? '제목' : fieldName} 항목을 입력해 주세요.`,
       );
     }
     return value.trim();
@@ -1126,7 +1125,7 @@ export class ApprovalsService {
       documentNo: approval.documentNo,
       refModule: approval.refModule,
       refId: approval.refId,
-      title: approval.title,
+      approvalName: approval.approvalName,
       contentJson: approval.contentJson,
       submitterId: approval.submitterId,
       status: approval.status,
@@ -1151,7 +1150,7 @@ export class ApprovalsService {
       userName: info?.userName ?? null,
       deptId: info?.deptId ?? null,
       deptName: info?.deptName ?? null,
-      title: info?.title ?? null,
+      userTitle: info?.userTitle ?? null,
       position: info?.position ?? null,
       companyId: step.companyId,
       approvalId: step.approvalId,

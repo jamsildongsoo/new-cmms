@@ -30,7 +30,7 @@ beforeEach(async () => {
       .save({
         companyId,
         roleId: 'MANAGER',
-        name: '관리자',
+        roleName: '관리자',
         createdBy: 'owner',
         deleteYn: 'N',
       });

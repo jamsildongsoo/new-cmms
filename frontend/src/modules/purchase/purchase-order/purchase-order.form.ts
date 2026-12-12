@@ -10,7 +10,7 @@ export function purchaseOrderDraft(
   const fields: [string, string | null | undefined][] = [
     ['문서번호', row.orderId],
     ['관리번호', row.documentNo],
-    ['제목', row.title],
+    ['발주명', row.purchaseOrderName],
     ['참조 구매요청', row.refId],
     ['사업장', row.siteId],
     ['입고 예정 사업장', row.toSiteId],
@@ -18,7 +18,7 @@ export function purchaseOrderDraft(
     ['발주일', dateInput(row.orderDate)],
     ['납기', dateInput(row.expectedDeliveryDate)],
     ['담당자', row.requesterId],
-    ['공급처', row.vendor?.name],
+    ['공급처', row.vendor?.vendorName],
     ['거래처번호', row.vendorId],
     ['금액 합계', row.totalAmount],
     ['비고', row.note],
@@ -35,7 +35,7 @@ export function purchaseOrderDraft(
     refModule: 'PURORD',
     refId: row.orderId,
     attachmentId: row.attachmentId,
-    title: `[${purchaseLabel}] ${row.title}`,
+    approvalName: `[${purchaseLabel}] ${row.purchaseOrderName}`,
     contentJson: {
       type: 'doc',
       content: [

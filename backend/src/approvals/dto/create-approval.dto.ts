@@ -32,7 +32,7 @@ export class CreateApprovalDto {
 
   @IsString()
   @MaxLength(200, { message: '제목은 200자 이내로 입력해 주세요.' })
-  title: string;
+  approvalName: string;
 
   @IsDefined()
   contentJson: unknown;

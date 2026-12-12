@@ -21,11 +21,11 @@ import type { FormMode } from '@/shared/types/form'
 
 interface WarehouseFormState {
   warehouseId: string
-  name: string
+  warehouseName: string
   siteId: string
 }
 
-const emptyForm: WarehouseFormState = { warehouseId: '', name: '', siteId: '' }
+const emptyForm: WarehouseFormState = { warehouseId: '', warehouseName: '', siteId: '' }
 
 export function WarehouseFormPage({ mode }: { mode: FormMode }) {
   const { siteId, warehouseId } = useParams()
@@ -82,7 +82,7 @@ function WarehouseEditor({
         if (active) {
           const loaded = {
             warehouseId: row.warehouseId,
-            name: row.name,
+            warehouseName: row.warehouseName,
             siteId: row.siteId,
           }
           setForm(loaded)
@@ -125,16 +125,16 @@ function WarehouseEditor({
     try {
       const saved =
         mode !== 'create' && id && siteId
-          ? await updateWarehouse(siteId, id, { name: form.name })
+          ? await updateWarehouse(siteId, id, { warehouseName: form.warehouseName })
           : await createWarehouse({
               warehouseId: form.warehouseId.trim(),
               siteId: form.siteId,
-              name: form.name,
+              warehouseName: form.warehouseName,
             })
       const loaded = {
         warehouseId: saved.warehouseId,
         siteId: saved.siteId,
-        name: saved.name,
+        warehouseName: saved.warehouseName,
       }
       setForm(loaded)
       setSavedForm(JSON.stringify(loaded))
@@ -195,7 +195,7 @@ function WarehouseEditor({
                 title: '창고',
                 fields: [
                   ['창고번호', form.warehouseId],
-                  ['창고명', form.name],
+                  ['창고명', form.warehouseName],
                   ['사업장코드', form.siteId],
                 ],
               })
@@ -249,11 +249,11 @@ function WarehouseEditor({
           </Field>
           <Field label="창고명" required>
             <Input
-              value={form.name}
+              value={form.warehouseName}
               required
               maxLength={100}
               disabled={readOnly || isLoading || isSaving}
-              onChange={(event) => update('name', event.target.value)}
+              onChange={(event) => update('warehouseName', event.target.value)}
             />
           </Field>
           <Field label="사업장" required>
@@ -267,7 +267,7 @@ function WarehouseEditor({
 
               {sites.map((site) => (
                 <option key={site.siteId} value={site.siteId}>
-                  {site.siteId} · {site.name}
+                  {site.siteId} · {site.siteName}
                 </option>
               ))}
             </Select>

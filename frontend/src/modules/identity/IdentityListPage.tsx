@@ -48,9 +48,9 @@ export function IdentityListPage({ resource }: { resource: Resource }) {
       ),
     },
     {
-      key: 'name',
+      key: resource === 'users' ? 'userName' : 'roleName',
       label: '명칭',
-      render: (row: IdentityRow) => String(row.name ?? ''),
+      render: (row: IdentityRow) => String(row[resource === 'users' ? 'userName' : 'roleName'] ?? ''),
     },
     ...(resource === 'users'
       ? [
@@ -86,11 +86,11 @@ export function IdentityListPage({ resource }: { resource: Resource }) {
                   resource === 'users'
                     ? [
                         String(row[config.idKey]),
-                        String(row.name ?? ''),
+                        String(row[resource === 'users' ? 'userName' : 'roleName'] ?? ''),
                         String(row.siteName || row.siteId || ''),
                         String(row.deptName || row.deptId || ''),
                       ]
-                    : [String(row[config.idKey]), String(row.name ?? '')],
+                    : [String(row[config.idKey]), String(row.roleName ?? '')],
                 ),
               })
             }

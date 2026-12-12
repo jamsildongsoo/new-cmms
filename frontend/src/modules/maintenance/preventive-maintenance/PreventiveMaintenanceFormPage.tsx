@@ -38,7 +38,7 @@ import type { FormMode } from '@/shared/types/form'
 interface FormState {
   attachmentId: string | null
   documentNo: string
-  title: string
+  pmName: string
   equipmentId: string
   result: '' | 'OK' | 'NOK'
   deptId: string
@@ -53,7 +53,7 @@ interface FormState {
 const emptyForm: FormState = {
   attachmentId: null,
   documentNo: '',
-  title: '',
+  pmName: '',
   equipmentId: '',
   result: '',
   deptId: '',
@@ -69,7 +69,7 @@ function toForm(document: PreventiveMaintenance): FormState {
   return {
     attachmentId: document.attachmentId ?? null,
     documentNo: document.documentNo,
-    title: document.title,
+    pmName: document.pmName,
     equipmentId: document.equipmentId,
     result: document.result ?? '',
     deptId: document.deptId ?? '',
@@ -326,7 +326,7 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
             disabled={!document || blocked}
             onClick={() =>
               printDocument({
-                title: form.title || '예방점검',
+                title: form.pmName || '예방점검',
                 fields: [
                   ['문서번호', document?.pmId],
                   ['설비번호', form.equipmentId],
@@ -396,11 +396,11 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
       <div className="grid grid-cols-12 gap-3">
         <Field label="점검명" required className="col-span-6 min-w-0">
           <Input
-            value={form.title}
+            value={form.pmName}
             required
             maxLength={200}
             disabled={disabled}
-            onChange={(e) => setField('title', e.target.value)}
+            onChange={(e) => setField('pmName', e.target.value)}
           />
         </Field>
         <Field label="대상 설비번호" required className="col-span-3 min-w-0">
@@ -409,7 +409,7 @@ function PMEditor({ mode, id }: { mode: FormMode; id?: string }) {
             onChange={(value) => setField('equipmentId', value)}
           />
           <p className="mt-1 truncate text-xs text-slate-500">
-            {equipment?.name ?? '설비를 선택하면 설비명이 표시됩니다.'}
+            {equipment?.equipmentName ?? '설비를 선택하면 설비명이 표시됩니다.'}
           </p>
         </Field>
         <Field label="사업장" className="col-span-3 min-w-0">

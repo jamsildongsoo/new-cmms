@@ -19,7 +19,7 @@ export class UpdateWorkOrderDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title?: string;
+  workOrderName?: string;
   @IsOptional()
   @IsString()
   @MaxLength(50)

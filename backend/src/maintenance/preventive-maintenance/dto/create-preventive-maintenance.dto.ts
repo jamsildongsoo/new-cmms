@@ -25,7 +25,7 @@ export class CreatePreventiveMaintenanceDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title: string;
+  pmName: string;
 
   @IsString()
   @IsNotEmpty()

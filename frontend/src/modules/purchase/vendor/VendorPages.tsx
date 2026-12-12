@@ -12,9 +12,9 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { Textarea } from '@/shared/ui/Textarea'
-import { vendorApi, type Vendor, type VendorFields } from './vendor.api'
+import { vendorApi, type Vendor, type VendorFields, type VendorSearchType } from './vendor.api'
 const fields = [
-  ['name', '거래처명', 150],
+  ['vendorName', '거래처명', 150],
   ['registrationNumber', '사업자번호', 50],
   ['representativeName', '대표자', 100],
   ['contactName', '담당자', 100],
@@ -24,7 +24,7 @@ const fields = [
 ] as const
 const emptyForm = {
   vendorId: '',
-  name: '',
+  vendorName: '',
   registrationNumber: '',
   representativeName: '',
   contactName: '',
@@ -45,9 +45,9 @@ function toForm(row: Vendor): VendorForm {
 export function VendorListPage() {
   const { hasPermission } = useAuth(),
     navigate = useNavigate()
-  const [query, setQuery] = useState({ page: 1, search: '', searchType: 'name' }),
+  const [query, setQuery] = useState({ page: 1, searchVal: '', searchType: 'vendorName' as VendorSearchType }),
     [search, setSearch] = useState(''),
-    [searchType, setSearchType] = useState('name')
+    [searchType, setSearchType] = useState<VendorSearchType>('vendorName')
   const [result, setResult] = useState({
       items: [] as Vendor[],
       total: 0,
@@ -68,10 +68,10 @@ export function VendorListPage() {
       active = false
     }
   }, [query])
-  function change(page: number, value = query.search, type = query.searchType) {
+  function change(page: number, value = query.searchVal, type = query.searchType) {
     setLoading(true)
     setError('')
-    setQuery({ page, search: value, searchType: type })
+    setQuery({ page, searchVal: value, searchType: type })
   }
   if (!hasPermission('VENDOR:read')) return <Navigate to="/" replace />
   return (
@@ -95,7 +95,7 @@ export function VendorListPage() {
                 ],
                 rows: result.items.map((r) => [
                   r.vendorId,
-                  r.name,
+                  r.vendorName,
                   r.registrationNumber,
                   r.contactName,
                   r.phoneNumber,
@@ -115,12 +115,12 @@ export function VendorListPage() {
         </div>
       </div>
       <TypedSearchForm
-        options={[{ value: 'vendorId', label: '거래처번호' }, { value: 'name', label: '거래처명' },
+        options={[{ value: 'vendorId', label: '거래처번호' }, { value: 'vendorName', label: '거래처명' },
           { value: 'registrationNumber', label: '사업자번호' }]}
-        searchType={searchType} onSearchTypeChange={setSearchType}
+        searchType={searchType} onSearchTypeChange={(value) => setSearchType(value as VendorSearchType)}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={(event) => { event.preventDefault(); change(1, search.trim(), searchType) }}
-        onReset={() => { setSearch(''); setSearchType('name'); change(1, '', 'name') }}
+        onReset={() => { setSearch(''); setSearchType('vendorName'); change(1, '', 'vendorName') }}
       />
       {error && (
         <p role="alert" className="text-xs text-red-700">
@@ -144,7 +144,7 @@ export function VendorListPage() {
               </Link>
             ),
           },
-          { key: 'name', label: '거래처명', render: (r) => r.name },
+          { key: 'vendorName', label: '거래처명', render: (r) => r.vendorName },
           {
             key: 'registrationNumber',
             label: '사업자번호',
@@ -333,9 +333,9 @@ function VendorEditor({ id }: { id?: string }) {
           />
         </Field>
         {fields.map(([key, label, maxLength]) => (
-          <Field key={key} label={label} required={key === 'name'}>
+          <Field key={key} label={label} required={key === 'vendorName'}>
             <Input
-              required={key === 'name'}
+              required={key === 'vendorName'}
               maxLength={maxLength}
               value={form[key]}
               disabled={disabled}

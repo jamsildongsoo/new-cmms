@@ -6,7 +6,7 @@ export function EquipmentLookupInput({ value, onChange }: { value: string; onCha
   const search = useCallback(async (query: string): Promise<LookupChoice[]> =>
     (await searchDirectoryEquipment(query)).map((row) => ({
       id: row.equipmentId,
-      name: row.name,
+      displayName: row.equipmentName,
       detail: row.siteId,
     })), [])
   return <LookupInput label="설비" value={value} onChange={onChange} search={search} />

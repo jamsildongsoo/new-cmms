@@ -7,7 +7,7 @@ export class CreateDepartmentDto {
 
   @IsString()
   @MaxLength(100)
-  name: string;
+  deptName: string;
 
   @IsOptional()
   @IsString()

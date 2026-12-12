@@ -29,7 +29,8 @@ export class MetadataController {
       ),
       codeGroups: Object.entries(CODE_GROUPS).map(([codeId, definition]) => ({
         codeId,
-        ...definition,
+        codeGroupName: definition.codeGroupName,
+        label: definition.label,
       })),
       inventoryVariants: INVENTORY_VARIANTS,
       inventoryStatuses: Object.entries(INVENTORY_STATUS_LABELS).map(

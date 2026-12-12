@@ -27,7 +27,7 @@ function fixture() {
     companyId: 'A',
     workRequestId: 'request',
     documentNo: '',
-    title: '소음 발생',
+    workRequestName: '소음 발생',
     equipmentId: 'EQ',
     occurredDate: '20261105',
     content: '펌프 소음',
@@ -118,7 +118,7 @@ function fixture() {
     return b;
   };
   const codeItems = {
-    find: jest.fn(async () => [{ codeItemId: 'URGENT', name: '긴급' }]),
+    find: jest.fn(async () => [{ codeItemId: 'URGENT', codeItemName: '긴급' }]),
   };
   const repository = {
     create: (row: WorkRequest) => row,
@@ -137,16 +137,16 @@ function fixture() {
         entity === WorkOrder
           ? { createQueryBuilder: () => builder(plans, 'workOrderId') }
           : entity === Site
-            ? { find: async () => [{ siteId: 'S', name: '사업장' }] }
+            ? { find: async () => [{ siteId: 'S', siteName: '사업장' }] }
             : entity === Department
-              ? { find: async () => [{ deptId: 'D', name: '설비팀' }] }
+              ? { find: async () => [{ deptId: 'D', deptName: '설비팀' }] }
               : entity === User
-                ? { find: async () => [{ userId: 'owner', name: '담당자' }] }
+                ? { find: async () => [{ userId: 'owner', userName: '담당자' }] }
           : codeItems,
     },
   };
   const equipment = {
-    find: jest.fn(async () => [{ equipmentId: 'EQ', name: '펌프' }]),
+    find: jest.fn(async () => [{ equipmentId: 'EQ', equipmentName: '펌프' }]),
     findOneBy: jest.fn(async () => ({ equipmentId: 'EQ' }) as Equipment | null),
   };
   return {
@@ -164,7 +164,7 @@ function fixture() {
 }
 const input = {
   workRequestId: 'new',
-  title: '고장 의뢰',
+  workRequestName: '고장 의뢰',
   equipmentId: 'EQ',
   occurredDate: '20261105',
   content: '진동 발생',
@@ -195,10 +195,10 @@ describe('Work request lifecycle', () => {
     const { service } = fixture();
     expect(
       await service.update(actor({ siteId: 'NEW', deptId: 'NEW' }), 'request', {
-        title: '수정',
+        workRequestName: '수정',
       }),
     ).toMatchObject({
-      title: '수정',
+      workRequestName: '수정',
       siteId: 'S',
       deptId: 'D',
       attachmentId: 'files',
@@ -208,7 +208,7 @@ describe('Work request lifecycle', () => {
   it('rejects non-owner and non-draft edits, deletes and linked submissions', async () => {
     const { service, request } = fixture();
     await expect(
-      service.update(actor({ userId: 'other' }), 'request', { title: '수정' }),
+      service.update(actor({ userId: 'other' }), 'request', { workRequestName: '수정' }),
     ).rejects.toThrow('Only the owner');
     await expect(
       service.remove(actor({ userId: 'other' }), 'request'),
@@ -218,7 +218,7 @@ describe('Work request lifecycle', () => {
     ).rejects.toThrow('Only the owner');
     request.status = 'C';
     await expect(
-      service.update(actor(), 'request', { title: '수정' }),
+      service.update(actor(), 'request', { workRequestName: '수정' }),
     ).rejects.toThrow('Only draft');
     await expect(service.remove(actor(), 'request')).rejects.toThrow(
       'Only draft',
@@ -293,7 +293,7 @@ describe('Work request references and scope', () => {
         'not found',
       );
       await expect(
-        service.update(user, 'request', { title: '변경' }),
+        service.update(user, 'request', { workRequestName: '변경' }),
       ).rejects.toThrow('not found');
       await expect(service.findForPlan(user, 'request')).rejects.toThrow(
         'not found',

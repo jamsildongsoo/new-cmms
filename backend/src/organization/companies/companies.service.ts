@@ -27,8 +27,8 @@ export class CompaniesService {
   ): Promise<CompanyResponseDto> {
     const company = await this.findMineOrThrow(userContext.companyId);
 
-    if (dto.name !== undefined) {
-      company.name = this.requireTrimmedString(dto.name, 'name');
+    if (dto.companyName !== undefined) {
+      company.companyName = this.requireTrimmedString(dto.companyName, 'companyName');
     }
     if (dto.registrationNumber !== undefined) {
       company.registrationNumber = this.normalizeNullableString(
@@ -85,7 +85,7 @@ export class CompaniesService {
   private toResponse(company: Company): CompanyResponseDto {
     return {
       companyId: company.companyId,
-      name: company.name,
+      companyName: company.companyName,
       registrationNumber: company.registrationNumber,
       contactName: company.contactName,
       phoneNumber: company.phoneNumber,

@@ -81,7 +81,7 @@ export class RolesService {
     createRoleDto: CreateRoleDto,
   ): Promise<RoleResponseDto> {
     const roleId = this.requireTrimmedString(createRoleDto.roleId, 'roleId');
-    const name = this.requireTrimmedString(createRoleDto.name, 'name');
+    const roleName = this.requireTrimmedString(createRoleDto.roleName, 'roleName');
     const existingRole = await this.roleRepository.findOneBy({
       companyId: userContext.companyId,
       roleId,
@@ -94,7 +94,7 @@ export class RolesService {
     const role = this.roleRepository.create({
       companyId: userContext.companyId,
       roleId,
-      name,
+      roleName,
       deleteYn: 'N',
       createdBy: userContext.userId,
     });
@@ -112,8 +112,8 @@ export class RolesService {
       roleId,
     );
 
-    if (updateRoleDto.name !== undefined) {
-      role.name = this.requireTrimmedString(updateRoleDto.name, 'name');
+    if (updateRoleDto.roleName !== undefined) {
+      role.roleName = this.requireTrimmedString(updateRoleDto.roleName, 'roleName');
     }
 
     role.updatedBy = userContext.userId;
@@ -223,7 +223,7 @@ export class RolesService {
     return {
       companyId: role.companyId,
       roleId: role.roleId,
-      name: role.name,
+      roleName: role.roleName,
       deleteYn: role.deleteYn,
       createdBy: role.createdBy,
       createdAt: role.createdAt,

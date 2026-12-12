@@ -1,5 +1,6 @@
 import { businessDate } from '../../common/utils/date.util';
 import { SearchPreventiveMaintenanceDto } from './dto/search-preventive-maintenance.dto';
+import { applyTypedSearch } from '../../common/utils/typed-search.util';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
 import type { EntityManager } from 'typeorm';
 /** 회사·사업장·부서 범위의 PM과 작성자 초안을 관리하고 결재 완결 시 저장된 점검 날짜를 설비에 반영한다. */
@@ -90,27 +91,27 @@ export class PreventiveMaintenanceService {
     });
     return {
       // 프런트의 해당 업무 Options.units와 함께 수정한다. UNIT 항목은 DB에서 조회한다.
-      units: units.map(({ codeItemId, name }) => ({
+      units: units.map(({ codeItemId, codeItemName }) => ({
         value: codeItemId,
-        label: name,
+        label: codeItemName,
       })),
-      departments: departments.map(({ deptId, name }) => ({
+      departments: departments.map(({ deptId, deptName }) => ({
         value: deptId,
-        label: name,
+        label: deptName,
       })),
-      sites: sites.map(({ siteId, name }) => ({ value: siteId, label: name })),
-      users: users.map(({ userId, name }) => ({ value: userId, label: name })),
+      sites: sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName })),
+      users: users.map(({ userId, userName }) => ({ value: userId, label: userName })),
       equipment: equipment.map(
-        ({ equipmentId, name, inspectionPeriod, inspectionUnit }) => ({
+        ({ equipmentId, equipmentName, inspectionPeriod, inspectionUnit }) => ({
           equipmentId,
-          name,
+          equipmentName,
           inspectionPeriod,
           inspectionUnit,
         }),
       ),
-      types: types.map(({ codeItemId, name }) => ({
+      types: types.map(({ codeItemId, codeItemName }) => ({
         value: codeItemId,
-        label: name,
+        label: codeItemName,
       })),
     };
   }
@@ -124,7 +125,7 @@ export class PreventiveMaintenanceService {
       'pm.companyId',
       'pm.pmId',
       'pm.documentNo',
-      'pm.title',
+      'pm.pmName',
       'pm.equipmentId',
       'pm.siteId',
       'pm.typeCode',
@@ -135,25 +136,10 @@ export class PreventiveMaintenanceService {
       'pm.inspectorId',
       'pm.status',
     ]);
-    if (filter.search?.trim()) {
-      const search = `%${filter.search.trim().replace(/[\\%_]/g, '\\$&')}%`;
-      const searchColumns = {
-        pmId: 'pm.pmId',
-        documentNo: 'pm.documentNo',
-        title: 'pm.title',
-        equipmentId: 'pm.equipmentId',
-        createdBy: 'pm.createdBy',
-      };
-      const searchColumn = filter.searchType && searchColumns[filter.searchType];
-      if (filter.searchType && !searchColumn)
-        throw new BadRequestException('Invalid searchType');
-      query.andWhere(
-        searchColumn
-          ? `${searchColumn} ILIKE :search`
-          : '(pm.pmId ILIKE :search OR pm.documentNo ILIKE :search OR pm.title ILIKE :search OR pm.equipmentId ILIKE :search)',
-        { search },
-      );
-    }
+    applyTypedSearch(query, filter.searchType, filter.searchVal, {
+      pmId: 'pm.pmId', documentNo: 'pm.documentNo', pmName: 'pm.pmName',
+      equipmentId: 'pm.equipmentId', createdBy: 'pm.createdBy',
+    });
     const [rows, total] = await query
       .orderBy('pm.createdAt', 'DESC')
       .addOrderBy('pm.pmId', 'DESC')
@@ -164,7 +150,7 @@ export class PreventiveMaintenanceService {
       ({
         pmId,
         documentNo,
-        title,
+        pmName,
         equipmentId,
         siteId,
         typeCode,
@@ -179,7 +165,7 @@ export class PreventiveMaintenanceService {
       }) => ({
         pmId,
         documentNo,
-        title,
+        pmName,
         equipmentId,
         siteId,
         typeCode,
@@ -250,9 +236,9 @@ export class PreventiveMaintenanceService {
         deptId: row.deptId ?? null,
         inspectorId: row.inspectorId ?? null,
         deptName:
-          departments.find((d) => d.deptId === row.deptId)?.name ?? null,
+          departments.find((d) => d.deptId === row.deptId)?.deptName ?? null,
         inspectorName:
-          users.find((u) => u.userId === row.inspectorId)?.name ?? null,
+          users.find((u) => u.userId === row.inspectorId)?.userName ?? null,
       }),
     );
   }
@@ -286,7 +272,7 @@ export class PreventiveMaintenanceService {
         companyId: userContext.companyId,
         pmId: dto.pmId,
         documentNo: dto.documentNo?.trim() ?? '',
-        title: this.requireString(dto.title, 'title'),
+        pmName: this.requireString(dto.pmName, 'pmName'),
         equipmentId: this.requireString(dto.equipmentId, 'equipmentId'),
         inspectionDate: this.requireInspectionDate(dto.inspectionDate),
         nextInspectionDate: this.resolveNextDate(
@@ -344,8 +330,8 @@ export class PreventiveMaintenanceService {
       document.equipmentId = requestedEquipmentId;
     if (dto.documentNo !== undefined)
       document.documentNo = dto.documentNo?.trim() ?? '';
-    if (dto.title !== undefined)
-      document.title = this.requireString(dto.title, 'title');
+    if (dto.pmName !== undefined)
+      document.pmName = this.requireString(dto.pmName, 'pmName');
     const dateChanged =
       dto.inspectionDate !== undefined &&
       dto.inspectionDate !== document.inspectionDate;

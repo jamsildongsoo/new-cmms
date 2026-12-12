@@ -41,7 +41,7 @@ const save =
       companyId: actor.companyId,
       requestId: id,
       documentNo: '사용자 관리번호',
-      title: '테스트',
+      purchaseRequestName: '테스트',
       requesterId: actor.userId,
       attachmentId,
       createdBy: actor.userId,

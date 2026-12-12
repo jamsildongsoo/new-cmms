@@ -10,7 +10,7 @@ export function purchaseRequestDraft(
   const fields: [string, string | null | undefined][] = [
     ['문서번호', row.requestId],
     ['관리번호', row.documentNo],
-    ['제목', row.title],
+    ['요청명', row.purchaseRequestName],
     ['사업장', row.siteId],
     ['부서', row.deptId],
     ['요청일', dateInput(row.requestDate)],
@@ -30,7 +30,7 @@ export function purchaseRequestDraft(
     refModule: 'PURREQ',
     refId: row.requestId,
     attachmentId: row.attachmentId,
-    title: `[${purchaseLabel}] ${row.title}`,
+    approvalName: `[${purchaseLabel}] ${row.purchaseRequestName}`,
     contentJson: {
       type: 'doc',
       content: [

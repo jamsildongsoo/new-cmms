@@ -12,7 +12,7 @@ it('submits an owner request directly to C without a separate approval process a
     status: 'D',
     createdBy: 'owner',
     data: {
-      title: '작업',
+      workPermitName: '작업',
       applicationDate: '20261106',
       applicantName: '신청인',
       organization: '소속',

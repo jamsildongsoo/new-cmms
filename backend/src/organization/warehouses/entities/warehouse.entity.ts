@@ -14,7 +14,7 @@ export class Warehouse extends AuditEntity {
   siteId: string;
 
   @Column({ type: 'varchar', length: 100 })
-  name: string;
+  warehouseName: string;
 
   @Column({ type: 'char', length: 1, default: 'N' })
   deleteYn: string;

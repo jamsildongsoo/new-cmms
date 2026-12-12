@@ -2,7 +2,7 @@
 import { http } from '@/shared/api/http'
 // API 계약: backend/src/maintenance/work-permit/dto/permit-data.dto.ts와 함께 수정한다.
 export interface PermitData {
-  title: string
+  workPermitName: string
   applicationDate: string
   applicantType: string
   applicantName: string
@@ -51,7 +51,7 @@ export interface PermitOptions {
   sites: { value: string; label: string }[]
   departments: { value: string; label: string }[]
   templates: PermitSection[]
-  names: Record<string, string>
+  permitTypeNames: Record<string, string>
   users: { value: string; label: string }[]
 }
 export type PermitFieldType = 'input' | 'textarea' | 'checkbox' | 'date' | 'number'
@@ -68,7 +68,7 @@ export interface PermitTemplateRow {
 }
 export interface PermitTemplate {
   permitType: string
-  name: string
+  permitTypeName: string
   templateJson: { sections: { title: string; rows: PermitTemplateRow[] }[] }
 }
 export interface PermitOrganizationOptions {
@@ -80,7 +80,8 @@ export interface PermitListItem {
   workPermitId?: string
   workPermitRequestId?: string
   documentNo: string
-  title: string
+  workPermitName?: string
+  workPermitRequestName?: string
   applicantName: string
   equipmentName?: string
   requestDate?: string
@@ -97,7 +98,7 @@ export interface PermitPage {
   limit: number
 }
 export const permitApi = {
-  list: async (path: string, params: { page: number; search?: string; searchType?: 'id' | 'documentNo' | 'title' | 'createdBy' }) =>
+  list: async (path: string, params: { page: number; searchVal?: string; searchType?: 'id' | 'documentNo' | 'workPermitName' | 'workPermitRequestName' | 'createdBy' }) =>
     (await http.get<PermitPage>(path, { params })).data,
   get: async (path: string) => (await http.get<PermitRecord>(path)).data,
   options: async () =>
@@ -118,6 +119,9 @@ export const permitApi = {
   templates: async () =>
     (await http.get<PermitTemplate[]>('/work-permit-templates')).data,
   saveTemplate: async (template: PermitTemplate) =>
-    (await http.put('/work-permit-templates', template)).data,
+    (await http.put('/work-permit-templates', {
+      permitType: template.permitType,
+      templateJson: template.templateJson,
+    })).data,
 }
 export const permitHttp = http

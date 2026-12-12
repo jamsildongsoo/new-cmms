@@ -7,7 +7,7 @@ it('serves fixed metadata with English names, labels and supported variants', ()
   const result = new MetadataController().metadata();
   expect(result.codeGroups).toContainEqual({
     codeId: 'EQUIP_TYPE',
-    name: 'EQUIPMENT_TYPE',
+    codeGroupName: 'EQUIPMENT_TYPE',
     label: '설비 유형',
   });
   expect(result.documentStatuses).toContainEqual({ value: 'C', label: '완결' });
@@ -24,7 +24,7 @@ it('provides supported role choices and rejects obsolete permission identifiers'
     module: 'USER',
     moduleLabel: '사용자',
     action: 'read',
-    name: '사용자 조회',
+    permissionName: '사용자 조회',
   });
   expect(isPermissionCode('COMP:create')).toBe(false);
   expect(isPermissionCode('PERM:read')).toBe(false);

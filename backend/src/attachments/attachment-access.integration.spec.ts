@@ -33,7 +33,7 @@ it('authorizes a child department document and rejects a sibling, foreign compan
       companyId: 'A',
       deptId,
       parentDeptId,
-      name: deptId,
+      deptName: deptId,
       deleteYn: 'N',
       createdBy: 'admin',
     });
@@ -49,7 +49,7 @@ it('authorizes a child department document and rejects a sibling, foreign compan
     companyId: 'A',
     workRequestId: 'document',
     documentNo: '',
-    title: 'Request',
+    workRequestName: 'Request',
     equipmentId: 'eq',
     occurredDate: '20261128',
     content: 'content',

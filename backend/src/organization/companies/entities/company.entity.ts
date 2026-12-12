@@ -7,7 +7,7 @@ export class Company extends AuditEntity {
   companyId: string;
 
   @Column({ type: 'varchar', length: 100 })
-  name: string;
+  companyName: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   registrationNumber: string | null;

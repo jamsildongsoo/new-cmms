@@ -134,7 +134,7 @@ function Editor({
       refId: value,
       ...(request
         ? {
-            title: current.title || request.title,
+            workOrderName: current.workOrderName || request.workRequestName,
             equipmentId: current.equipmentId,
           }
         : {}),
@@ -258,10 +258,10 @@ function Editor({
       <div className="grid grid-cols-12 gap-3">
         <Field label="작업명" required className="col-span-6">
           <Input
-            value={form.title}
+            value={form.workOrderName}
             required
             disabled={planDisabled}
-            onChange={(e) => update("title", e.target.value)}
+            onChange={(e) => update("workOrderName", e.target.value)}
           />
         </Field>
         <Field label="대상 설비번호" required className="col-span-3">
@@ -339,7 +339,7 @@ function Editor({
             onChange={(e) => selectReference(e.target.value.trim())}
           />
         </Field>
-        <Field label="작업의뢰명" className="col-span-3"><Input readOnly value={reference?.title ?? ""} /></Field>
+        <Field label="작업의뢰명" className="col-span-3"><Input readOnly value={reference?.workRequestName ?? ""} /></Field>
       </div>
       {form.refId && (
         <Link

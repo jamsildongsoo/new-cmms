@@ -63,7 +63,7 @@ export function LinkedPurchaseOrders({ requestId, canCreate = false }: { request
                 {row.orderId}
               </Link>
               <span>
-                {row.documentNo} {row.title}
+                {row.documentNo} {row.purchaseOrderName}
               </span>
               <StatusBadge status={row.status} />
               <span>{formatDateTime(row.createdAt)}</span>

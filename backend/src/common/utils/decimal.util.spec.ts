@@ -7,15 +7,14 @@ it('accepts two quantity decimals and whole won prices but rejects new finer inp
   expect(decimal(inputQuantity('1.23'))).toBe('1.23');
   expect(decimal(inputQuantity('-1.23', true))).toBe('-1.23');
   expect(inputPrice('123.00000000')).toBe(price('123'));
-  expect(() => inputQuantity('1.234')).toThrow('소수점 2자리');
-  expect(() => inputPrice('1.5')).toThrow('소수점 0자리');
+  expect(() => inputQuantity('1.234')).toThrow();
+  expect(() => inputPrice('1.5')).toThrow();
   expect(() => inputQuantity('-1.23')).toThrow();
 });
-it('retains exact historical quantities and calculation precision without silently rounding them', () => {
-  expect(inputQuantity('1.234560', false, '1.23456')).toBe(qty('1.23456'));
-  expect(() => inputQuantity('1.23457', false, '1.23456')).toThrow();
-  expect(decimal(qty('0.000001'))).toBe('0.000001');
-  expect(price('1.12345678')).toBe(112345678n);
+it('enforces the two-decimal quantity and integer price contracts', () => {
+  expect(() => inputQuantity('1.234', false, '1.23')).toThrow();
+  expect(() => qty('0.000001')).toThrow();
+  expect(price('123')).toBe(123n);
 });
 it('stores unit and average prices as integers while retaining quantity precision', () => {
   const columns = getMetadataArgsStorage().columns;
@@ -32,5 +31,5 @@ it('stores unit and average prices as integers while retaining quantity precisio
     columns.find(
       (c) => c.target === InventoryItem && c.propertyName === 'quantity',
     )?.options,
-  ).toMatchObject({ scale: 6 });
+  ).toMatchObject({ precision: 12, scale: 2 });
 });

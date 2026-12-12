@@ -13,7 +13,7 @@ import {
 } from './equipment.api'
 
 type SearchType = NonNullable<EquipmentSearch['searchType']>
-const emptyFilters = { searchType: 'name' as SearchType, searchVal: '' }
+const emptyFilters = { searchType: 'equipmentName' as SearchType, searchVal: '' }
 const printColumns = [
   '설비번호', '설비명', '유형', '사업장', '부서', '제조사', '상태',
 ]
@@ -81,7 +81,7 @@ export function EquipmentListPage() {
   ) => choices.find((choice) => choice.value === id)?.label ?? id
   const printRows = rows.map((row) => [
     row.equipmentId,
-    row.name,
+    row.equipmentName,
     nameOf(options.types, row.typeCode),
     nameOf(options.sites, row.siteId),
     nameOf(options.departments, row.deptId),
@@ -114,7 +114,7 @@ export function EquipmentListPage() {
         </div>
       </div>
       <TypedSearchForm
-        options={[{ value: 'name', label: '설비명' }, { value: 'equipmentId', label: '설비번호' },
+        options={[{ value: 'equipmentName', label: '설비명' }, { value: 'equipmentId', label: '설비번호' },
           { value: 'typeCode', label: '설비유형' }]}
         searchType={filters.searchType}
         onSearchTypeChange={(value) => setFilters((current) => ({ ...current, searchType: value as SearchType }))}
@@ -146,7 +146,7 @@ export function EquipmentListPage() {
                   </Link>
                 ),
               },
-              { key: 'name', label: '설비명', render: (row) => row.name },
+              { key: 'equipmentName', label: '설비명', render: (row) => row.equipmentName },
               { key: 'typeCode', label: '유형', render: (row) => nameOf(options.types, row.typeCode) },
               { key: 'siteId', label: '사업장', render: (row) => nameOf(options.sites, row.siteId) },
               { key: 'deptId', label: '부서', render: (row) => nameOf(options.departments, row.deptId) },

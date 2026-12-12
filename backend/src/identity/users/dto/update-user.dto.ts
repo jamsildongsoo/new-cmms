@@ -8,7 +8,7 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  name?: string;
+  userName?: string;
 
   @IsOptional()
   @IsEmail()
@@ -20,7 +20,7 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  title?: string | null;
+  userTitle?: string | null;
 
   @IsOptional()
   @IsString()

@@ -10,7 +10,7 @@ export class Role extends AuditEntity {
   roleId: string;
 
   @Column({ type: 'varchar', length: 100 })
-  name: string;
+  roleName: string;
 
   @Column({ type: 'char', length: 1, default: 'N' })
   deleteYn: string;

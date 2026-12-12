@@ -41,7 +41,7 @@ export class SitesService {
     dto: CreateSiteDto,
   ): Promise<SiteResponseDto> {
     const siteId = this.requireTrimmedString(dto.siteId, 'siteId');
-    const name = this.requireTrimmedString(dto.name, 'name');
+    const siteName = this.requireTrimmedString(dto.siteName, 'siteName');
     const existingSite = await this.siteRepository.findOneBy({
       companyId: userContext.companyId,
       siteId,
@@ -54,7 +54,7 @@ export class SitesService {
     const site = this.siteRepository.create({
       companyId: userContext.companyId,
       siteId,
-      name,
+      siteName,
       deleteYn: 'N',
       createdBy: userContext.userId,
     });
@@ -72,8 +72,8 @@ export class SitesService {
       siteId,
     );
 
-    if (dto.name !== undefined) {
-      site.name = this.requireTrimmedString(dto.name, 'name');
+    if (dto.siteName !== undefined) {
+      site.siteName = this.requireTrimmedString(dto.siteName, 'siteName');
     }
     site.updatedBy = userContext.userId;
     site.updatedAt = new Date();
@@ -124,7 +124,7 @@ export class SitesService {
     return {
       companyId: site.companyId,
       siteId: site.siteId,
-      name: site.name,
+      siteName: site.siteName,
       deleteYn: site.deleteYn,
       createdBy: site.createdBy,
       createdAt: site.createdAt,

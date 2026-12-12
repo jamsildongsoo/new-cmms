@@ -11,7 +11,7 @@ export class Vendor extends AuditEntity {
   vendorId: string;
 
   @Column({ type: 'varchar', length: 150 })
-  name: string;
+  vendorName: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   registrationNumber: string | null;

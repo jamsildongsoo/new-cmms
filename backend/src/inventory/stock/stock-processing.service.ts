@@ -57,8 +57,6 @@ export class StockProcessingService {
           BigInt(item.unitPrice) * issue,
           1000000n,
         ).toString();
-        const calculation = `출고 계산: 잔고금액 ${currentA} ÷ 잔고수량 ${decimal(currentQ)} → 단가 ${item.unitPrice}원(원 미만 버림); ${item.unitPrice} × ${decimal(issue)} → 출고금액 ${item.amount}원(원 단위 반올림)`;
-        item.note = [item.note, calculation].filter(Boolean).join('\n');
       }
       const change = stockChange(doc.type, item),
         sign = cancel ? -1n : 1n;

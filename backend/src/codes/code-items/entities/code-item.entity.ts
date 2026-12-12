@@ -12,7 +12,7 @@ export class CodeItem {
   codeItemId: string;
 
   @Column({ type: 'varchar', length: 100 })
-  name: string;
+  codeItemName: string;
 
   @Column({ type: 'integer', default: 0 })
   sortOrder: number;

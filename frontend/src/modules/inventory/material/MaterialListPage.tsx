@@ -19,7 +19,7 @@ export function MaterialListPage() {
     navigate = useNavigate()
   const [query, setQuery] = useState<MaterialSearch>({ page: 1 }),
     [searchType, setSearchType] =
-      useState<NonNullable<MaterialSearch['searchType']>>('name'),
+      useState<NonNullable<MaterialSearch['searchType']>>('materialName'),
     [searchVal, setSearchVal] = useState('')
   const [rows, setRows] = useState<Material[]>([]),
     [total, setTotal] = useState(0),
@@ -78,7 +78,7 @@ export function MaterialListPage() {
                 ],
                 rows: rows.map((r) => [
                   r.materialId,
-                  r.name,
+                  r.materialName,
                   r.typeCode,
                   r.baseUnit,
                   r.spec,
@@ -99,12 +99,12 @@ export function MaterialListPage() {
         </div>
       </div>
       <TypedSearchForm
-        options={[{ value: 'name', label: '자재명' }, { value: 'materialId', label: '자재번호' },
+        options={[{ value: 'materialName', label: '자재명' }, { value: 'materialId', label: '자재번호' },
           { value: 'typeCode', label: '자재유형' }]}
         searchType={searchType} onSearchTypeChange={(value) => setSearchType(value as typeof searchType)}
         search={searchVal} onSearchChange={setSearchVal} referenceLookup={false}
         loading={loading} onSubmit={search}
-        onReset={() => { setSearchType('name'); setSearchVal(''); changeQuery({ page: 1 }) }}
+        onReset={() => { setSearchType('materialName'); setSearchVal(''); changeQuery({ page: 1 }) }}
       />
       {error && (
         <p role="alert" className="text-xs text-red-700">
@@ -132,7 +132,7 @@ export function MaterialListPage() {
                   </Link>
                 ),
               },
-              { key: 'name', label: '자재명', render: (r) => r.name },
+              { key: 'materialName', label: '자재명', render: (r) => r.materialName },
               {
                 key: 'typeCode',
                 label: '자재 유형',

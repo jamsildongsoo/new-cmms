@@ -15,7 +15,7 @@ import { UserContext } from '../../auth/types/user-context.type';
 import { ModuleCode } from '../../common/constants/modules';
 import { normalizePaginationQuery } from '../../common/utils/pagination.util';
 import { businessDate } from '../../common/utils/date.util';
-import { decimal, rounded, price, qty } from '../../common/utils/decimal.util';
+import { decimal, money, rounded, price, qty } from '../../common/utils/decimal.util';
 import { Material } from '../material/entities/material.entity';
 import { Site } from '../../organization/sites/entities/site.entity';
 import { Department } from '../../organization/departments/entities/department.entity';
@@ -54,7 +54,7 @@ export class InventoryService {
       .select([
         'd.inventoryDocumentId',
         'd.documentNo',
-        'd.title',
+        'd.inventoryDocumentName',
         'd.type',
         'd.kind',
         'd.postingDate',
@@ -64,7 +64,7 @@ export class InventoryService {
       ])
       .orderBy('d.createdAt', 'DESC')
       .addOrderBy('d.inventoryDocumentId', 'DESC');
-    applyTypedSearch(q, filter.search, filter.searchType, { id: 'd.inventoryDocumentId', documentNo: 'd.documentNo', title: 'd.title', createdBy: 'd.createdBy' }, ['d.inventoryDocumentId', 'd.documentNo', 'd.title']);
+    applyTypedSearch(q, filter.searchType, filter.searchVal, { id: 'd.inventoryDocumentId', documentNo: 'd.documentNo', inventoryDocumentName: 'd.inventoryDocumentName', createdBy: 'd.createdBy' });
     for (const field of [
       'type',
       'kind',
@@ -92,7 +92,7 @@ export class InventoryService {
         ({
           inventoryDocumentId,
           documentNo,
-          title,
+          inventoryDocumentName,
           type,
           kind,
           postingDate,
@@ -102,7 +102,7 @@ export class InventoryService {
         }) => ({
           inventoryDocumentId,
           documentNo,
-          title,
+          inventoryDocumentName,
           type,
           kind,
           postingDate,
@@ -221,7 +221,7 @@ export class InventoryService {
               status: 'C',
               deleteYn: 'N',
             },
-            select: { orderId: true, documentNo: true, title: true },
+            select: { orderId: true, documentNo: true, purchaseOrderName: true },
             order: { createdAt: 'DESC', orderId: 'DESC' },
           })
         : [];
@@ -236,18 +236,18 @@ export class InventoryService {
     });
     const receivedIds = new Set(receipts.map((row) => row.refId));
     return {
-      materials: materials.map(({ materialId, name, spec, baseUnit }) => ({
+      materials: materials.map(({ materialId, materialName, spec, baseUnit }) => ({
         materialId,
-        name,
+        materialName,
         spec,
         baseUnit,
       })),
-      sites: sites.map((s) => ({ value: s.siteId, label: s.name })),
-      departments: departments.map(({ deptId, name }) => ({ value: deptId, label: name })),
+      sites: sites.map((s) => ({ value: s.siteId, label: s.siteName })),
+      departments: departments.map(({ deptId, deptName }) => ({ value: deptId, label: deptName })),
       warehouses: warehouses.map((w) => ({
         siteId: w.siteId,
         warehouseId: w.warehouseId,
-        name: w.name,
+        warehouseName: w.warehouseName,
       })),
       orders: orders.filter((order) => !receivedIds.has(order.orderId)),
       periods,
@@ -288,7 +288,7 @@ export class InventoryService {
       order: { sortOrder: 'ASC' },
     });
     return {
-      title: order.title,
+      purchaseOrderName: order.purchaseOrderName,
       siteId: order.toSiteId,
       items: items.map((i) => ({
         refItemId: i.itemId,
@@ -346,7 +346,7 @@ export class InventoryService {
         dto.warehouseId,
         manager,
       );
-      if (!dto.title.trim() || !dto.items.length)
+      if (!dto.inventoryDocumentName.trim() || !dto.items.length)
         throw new BadRequestException('전표명과 품목을 입력하십시오.');
       if (dto.type === 'ADJUST' && !dto.reason?.trim())
         throw new BadRequestException('조정 사유를 입력하십시오.');
@@ -442,9 +442,9 @@ export class InventoryService {
         let unitPrice = '0',
           amount = '0';
         if (dto.type === 'ADJUST') {
-          if (!/^-?\d{1,20}$/.test(input.amount ?? ''))
+          if (!/^-?\d{1,12}$/.test(input.amount ?? ''))
             throw new BadRequestException('조정 금액은 정수로 입력하십시오.');
-          amount = BigInt(input.amount!).toString();
+          amount = money(BigInt(input.amount!));
           if (qty(quantity, true) === 0n && amount === '0')
             throw new BadRequestException(
               '수량과 금액을 모두 0으로 조정할 수 없습니다.',
@@ -457,11 +457,11 @@ export class InventoryService {
           if (dto.type === 'IN') {
             unitPrice =
               original?.unitPrice ??
-              decimal(inputPrice(input.unitPrice ?? '0'), 8);
-            amount = rounded(
+              decimal(inputPrice(input.unitPrice ?? '0'), 0);
+            amount = money(rounded(
               qty(quantity) * price(unitPrice),
-              100000000000000n,
-            ).toString();
+              100n,
+            ));
           }
         }
         items.push(
@@ -471,14 +471,13 @@ export class InventoryService {
             itemId,
             sortOrder: index,
             materialId: material.materialId,
-            materialName: original?.materialName ?? material.name,
+            materialName: original?.materialName ?? material.materialName,
             spec: original?.spec ?? material.spec,
             baseUnit: original?.baseUnit ?? material.baseUnit,
             quantity,
             unitPrice,
             amount,
             refItemId: original?.refItemId ?? null,
-            note: input.note?.trim() || null,
           }),
         );
       }
@@ -486,7 +485,7 @@ export class InventoryService {
         companyId: user.companyId,
         inventoryDocumentId: id,
         documentNo: dto.documentNo?.trim() ?? '',
-        title: dto.title.trim(),
+        inventoryDocumentName: dto.inventoryDocumentName.trim(),
         type: dto.type,
         kind: dto.kind ?? null,
         postingDate: dto.postingDate,

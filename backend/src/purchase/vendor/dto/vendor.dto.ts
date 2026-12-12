@@ -10,13 +10,13 @@ export class VendorFieldsDto {
   @IsOptional() @IsString() note?: string | null;
 }
 export class CreateVendorDto extends VendorFieldsDto {
-  @IsString() @IsNotEmpty() @MaxLength(150) name: string;
+  @IsString() @IsNotEmpty() @MaxLength(150) vendorName: string;
   @IsString() @IsNotEmpty() @MaxLength(50) vendorId: string;
 }
 export class UpdateVendorDto extends VendorFieldsDto {
-  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(150) name?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(150) vendorName?: string;
 }
 export class SearchVendorDto extends PaginationQueryDto {
-  @IsOptional() @IsIn(['vendorId', 'name', 'registrationNumber']) searchType?: 'vendorId' | 'name' | 'registrationNumber';
-  @IsOptional() @IsString() @MaxLength(200) search?: string;
+  @IsOptional() @IsIn(['vendorId', 'vendorName', 'registrationNumber']) searchType?: 'vendorId' | 'vendorName' | 'registrationNumber';
+  @IsOptional() @IsString() @MaxLength(200) searchVal?: string;
 }

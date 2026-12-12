@@ -66,7 +66,7 @@ async function upsertCompany(
     await repository.save(
       repository.create({
         companyId: config.companyId,
-        name: config.companyId,
+        companyName: config.companyId,
         deleteYn: 'N',
         createdBy: config.userId,
       }),
@@ -93,7 +93,7 @@ async function upsertAdminRole(
       repository.create({
         companyId: config.companyId,
         roleId: ADMIN_ROLE_ID,
-        name: 'Administrator',
+        roleName: 'Administrator',
         deleteYn: 'N',
         createdBy: config.userId,
       }),
@@ -149,7 +149,7 @@ async function upsertAdminUser(
       companyId: config.companyId,
       userId: config.userId,
       passwordHash: await hash(config.password, PASSWORD_HASH_ROUNDS),
-      name: config.userId,
+      userName: config.userId,
       roleId: ADMIN_ROLE_ID,
       siteId: null,
       deptId: null,

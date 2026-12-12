@@ -6,7 +6,7 @@ import { PermitDataDto } from './dto/permit-data.dto';
 export function validatePermitData(data: PermitDataDto) {
   if (
     !data ||
-    !data.title?.trim() ||
+    !data.workPermitName?.trim() ||
     !data.summary?.trim() ||
     !data.applicantName?.trim() ||
     !data.organization?.trim() ||

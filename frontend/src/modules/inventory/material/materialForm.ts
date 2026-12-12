@@ -1,7 +1,7 @@
 import type { Material, MaterialPayload } from './material.api'
 export const materialFields = [
   ['materialId', '자재번호'],
-  ['name', '자재명'],
+  ['materialName', '자재명'],
   ['typeCode', '자재 유형'],
   ['baseUnit', '기본 단위'],
   ['spec', '규격'],
@@ -15,7 +15,7 @@ export type MaterialForm = Record<
 > & { attachmentId: string | null }
 export const emptyMaterialForm: MaterialForm = {
   materialId: '',
-  name: '',
+  materialName: '',
   typeCode: '',
   baseUnit: '',
   spec: '',
@@ -27,7 +27,7 @@ export const emptyMaterialForm: MaterialForm = {
 export function materialToForm(row: Material): MaterialForm {
   return {
     materialId: row.materialId,
-    name: row.name,
+    materialName: row.materialName,
     typeCode: row.typeCode,
     baseUnit: row.baseUnit,
     spec: row.spec ?? '',
@@ -39,7 +39,7 @@ export function materialToForm(row: Material): MaterialForm {
 }
 export function materialPayload(form: MaterialForm): MaterialPayload {
   return {
-    name: form.name.trim(),
+    materialName: form.materialName.trim(),
     typeCode: form.typeCode,
     baseUnit: form.baseUnit.trim(),
     spec: form.spec || null,

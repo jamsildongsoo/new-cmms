@@ -25,7 +25,7 @@ import {
 import { UpdateEquipmentDto } from './dto/update-equipment.dto';
 import { Equipment } from './entities/equipment.entity';
 
-const EQUIPMENT_SEARCH_TYPES = ['equipmentId', 'name', 'typeCode'] as const;
+const EQUIPMENT_SEARCH_TYPES = ['equipmentId', 'equipmentName', 'typeCode'] as const;
 
 @Injectable()
 export class EquipmentService {
@@ -58,14 +58,14 @@ export class EquipmentService {
       }),
     ]);
     return {
-      sites: sites.map(({ siteId, name }) => ({ value: siteId, label: name })),
-      departments: departments.map(({ deptId, name }) => ({
+      sites: sites.map(({ siteId, siteName }) => ({ value: siteId, label: siteName })),
+      departments: departments.map(({ deptId, deptName }) => ({
         value: deptId,
-        label: name,
+        label: deptName,
       })),
-      types: types.map(({ codeItemId, name }) => ({
+      types: types.map(({ codeItemId, codeItemName }) => ({
         value: codeItemId,
-        label: name,
+        label: codeItemName,
       })),
     };
   }
@@ -163,7 +163,7 @@ export class EquipmentService {
           `(equipment.typeCode ILIKE :typeSearch OR equipment.typeCode IN (
              SELECT code."codeItemId" FROM code_item code
              WHERE code."companyId" = :companyId AND code."codeId" = :typeGroup
-               AND code."name" ILIKE :typeSearch
+               AND code."codeItemName" ILIKE :typeSearch
            ))`,
           {
             typeSearch: `%${search.searchVal.replace(/[\\%_]/g, '\\$&')}%`,
@@ -248,7 +248,7 @@ export class EquipmentService {
         dto.legalNextInspectionDate,
         'legalNextInspectionDate',
       ),
-      name: this.requireTrimmedString(dto.name, 'name'),
+      equipmentName: this.requireTrimmedString(dto.equipmentName, 'equipmentName'),
       typeCode,
       location: this.normalizeNullableString(dto.location),
       maker: this.normalizeNullableString(dto.maker),
@@ -345,8 +345,8 @@ export class EquipmentService {
       }
       equipment.typeCode = typeCode;
     }
-    if (dto.name !== undefined) {
-      equipment.name = this.requireTrimmedString(dto.name, 'name');
+    if (dto.equipmentName !== undefined) {
+      equipment.equipmentName = this.requireTrimmedString(dto.equipmentName, 'equipmentName');
     }
     if (dto.location !== undefined) {
       equipment.location = this.normalizeNullableString(dto.location);
@@ -559,7 +559,7 @@ export class EquipmentService {
       permitTargetYn: equipment.permitTargetYn ?? 'N',
       legalInspectionDate: equipment.legalInspectionDate ?? null,
       legalNextInspectionDate: equipment.legalNextInspectionDate ?? null,
-      name: equipment.name,
+      equipmentName: equipment.equipmentName,
       typeCode: equipment.typeCode,
       location: equipment.location,
       maker: equipment.maker,

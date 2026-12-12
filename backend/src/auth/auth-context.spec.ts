@@ -110,7 +110,7 @@ beforeEach(async () => {
   await db.getRepository(User).save({
     companyId: 'A',
     userId: 'owner',
-    name: '사용자',
+    userName: '사용자',
     passwordHash: await hash('test-password', 4),
     roleId: 'BUYER',
     siteId: 'S1',
@@ -230,7 +230,7 @@ it('rejects supplied login roles and business-request actor overrides at the DTO
   const document = await validate(
     plainToInstance(CreatePurchaseRequestDto, {
       requestId: 'b47f2cba-e1f1-44a2-b540-a708bf198240',
-      title: '문서',
+      purchaseRequestName: '문서',
       items: [],
       companyId: 'B',
       userId: 'admin',
@@ -420,17 +420,17 @@ it('keeps self-service identity routes authenticated and independent from admini
 it('allows every authenticated user to read their own named profile and update only contact fields', async () => {
   await db
     .getRepository(Company)
-    .save({ companyId: 'A', name: '회사 A', createdBy: 'system' });
+    .save({ companyId: 'A', companyName: '회사 A', createdBy: 'system' });
   await db.getRepository(Site).save({
     companyId: 'A',
     siteId: 'S1',
-    name: '사업장 1',
+    siteName: '사업장 1',
     createdBy: 'system',
   });
   await db.getRepository(Department).save({
     companyId: 'A',
     deptId: 'D1',
-    name: '설비팀',
+    deptName: '설비팀',
     createdBy: 'system',
   });
   const token = await loginToken();
@@ -444,7 +444,7 @@ it('allows every authenticated user to read their own named profile and update o
     companyName: '회사 A',
     siteName: '사업장 1',
     deptName: '설비팀',
-    name: '사용자',
+    userName: '사용자',
   });
   expect(profile.body).not.toHaveProperty('passwordHash');
   expect(profile.body).not.toHaveProperty('tokenVersion');

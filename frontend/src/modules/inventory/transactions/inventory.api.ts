@@ -14,12 +14,11 @@ export interface InventoryItem {
   unitPrice: string
   amount: string
   refItemId: string | null
-  note: string | null
 }
 export interface InventoryRecord extends AuditFields {
   inventoryDocumentId: string
   documentNo: string
-  title: string
+  inventoryDocumentName: string
   type: InventoryType
   kind: InventoryKind | null
   postingDate: string
@@ -48,7 +47,7 @@ export type InventoryListItem = Pick<
   InventoryRecord,
   | 'inventoryDocumentId'
   | 'documentNo'
-  | 'title'
+  | 'inventoryDocumentName'
   | 'type'
   | 'kind'
   | 'postingDate'
@@ -60,26 +59,27 @@ export interface InventoryOptions {
   departments: { value: string; label: string }[]
   materials: {
     materialId: string
-    name: string
+    materialName: string
     spec: string | null
     baseUnit: string
   }[]
   sites: { value: string; label: string }[]
-  warehouses: { siteId: string; warehouseId: string; name: string }[]
-  orders: { orderId: string; documentNo: string; title: string }[]
+  warehouses: { siteId: string; warehouseId: string; warehouseName: string }[]
+  orders: { orderId: string; documentNo: string; purchaseOrderName: string }[]
   periods: Period[]
   balances: { siteId: string; warehouseId: string; materialId: string; quantity: string; amount: string }[]
 }
 export interface PurchaseReceiptSource {
-  title: string
+  purchaseOrderName: string
   siteId: string
-  items: Omit<InventoryItem, 'itemId' | 'amount' | 'note'>[]
+  items: Omit<InventoryItem, 'itemId' | 'amount'>[]
 }
+export type InventorySearchType = 'id' | 'documentNo' | 'inventoryDocumentName' | 'createdBy'
 export const inventoryApi = {
   list: async (params: {
     page?: number
-    search?: string
-    searchType?: string
+    searchVal?: string
+    searchType?: InventorySearchType
     type?: string
     kind?: string
     status?: string

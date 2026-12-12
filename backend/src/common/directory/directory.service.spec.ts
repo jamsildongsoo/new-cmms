@@ -27,14 +27,14 @@ function queryBuilder<T>(items: T[]) {
 describe('DirectoryService', () => {
   it('finds same-company user candidates and resolves department names in one batch', async () => {
     const users = queryBuilder([
-      { userId: 'kim1', name: '김민수', deptId: 'D1', title: '팀장', position: null },
-      { userId: 'kim2', name: '김민수', deptId: 'D2', title: null, position: '대리' },
+      { userId: 'kim1', userName: '김민수', deptId: 'D1', userTitle: '팀장', position: null },
+      { userId: 'kim2', userName: '김민수', deptId: 'D2', userTitle: null, position: '대리' },
     ]);
     const userRepo = { createQueryBuilder: jest.fn(() => users.builder) };
     const departmentRepo = {
       findBy: jest.fn(async () => [
-        { deptId: 'D1', name: '설비팀' },
-        { deptId: 'D2', name: '생산팀' },
+        { deptId: 'D1', deptName: '설비팀' },
+        { deptId: 'D2', deptName: '생산팀' },
       ]),
     };
     const service = new DirectoryService(
@@ -52,13 +52,13 @@ describe('DirectoryService', () => {
     expect(departmentRepo.findBy).toHaveBeenCalledTimes(1);
     expect(departmentRepo.findBy).toHaveBeenCalledWith(expect.objectContaining({ companyId: 'COMPANY', deleteYn: 'N' }));
     expect(result).toEqual([
-      { userId: 'kim1', userName: '김민수', deptId: 'D1', deptName: '설비팀', title: '팀장', position: null },
-      { userId: 'kim2', userName: '김민수', deptId: 'D2', deptName: '생산팀', title: null, position: '대리' },
+      { userId: 'kim1', userName: '김민수', deptId: 'D1', deptName: '설비팀', userTitle: '팀장', position: null },
+      { userId: 'kim2', userName: '김민수', deptId: 'D2', deptName: '생산팀', userTitle: null, position: '대리' },
     ]);
   });
 
   it('finds department candidates by name or ID within the company', async () => {
-    const departments = queryBuilder([{ deptId: 'D1', name: '설비팀' }]);
+    const departments = queryBuilder([{ deptId: 'D1', deptName: '설비팀' }]);
     const service = new DirectoryService(
       {} as Repository<User>,
       { createQueryBuilder: () => departments.builder } as unknown as Repository<Department>,
@@ -75,8 +75,8 @@ describe('DirectoryService', () => {
   });
 
   it('finds active equipment and material candidates by name or number within the company', async () => {
-    const equipment = queryBuilder([{ equipmentId: 'EQ1', name: '펌프', siteId: 'SITE1' }]);
-    const materials = queryBuilder([{ materialId: 'MAT1', name: '베어링' }]);
+    const equipment = queryBuilder([{ equipmentId: 'EQ1', equipmentName: '펌프', siteId: 'SITE1' }]);
+    const materials = queryBuilder([{ materialId: 'MAT1', materialName: '베어링' }]);
     const service = new DirectoryService(
       {} as Repository<User>,
       {} as Repository<Department>,
@@ -85,10 +85,10 @@ describe('DirectoryService', () => {
     );
 
     expect(await service.searchEquipment('COMPANY', '펌프')).toEqual([
-      { equipmentId: 'EQ1', name: '펌프', siteId: 'SITE1' },
+      { equipmentId: 'EQ1', equipmentName: '펌프', siteId: 'SITE1' },
     ]);
     expect(await service.searchMaterials('COMPANY', '베어링')).toEqual([
-      { materialId: 'MAT1', name: '베어링' },
+      { materialId: 'MAT1', materialName: '베어링' },
     ]);
     for (const { builder, conditions } of [equipment, materials]) {
       expect(conditions).toContainEqual([expect.stringContaining('companyId = :companyId'), { companyId: 'COMPANY' }]);

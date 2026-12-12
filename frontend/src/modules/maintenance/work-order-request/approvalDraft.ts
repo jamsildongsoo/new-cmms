@@ -6,12 +6,12 @@ export function toWorkRequestDraft(row: WorkRequest): ApprovalDraft {
     refModule: 'WRKREQ',
     refId: row.workRequestId,
     attachmentId: row.attachmentId,
-    title: `[작업의뢰] ${row.title}`,
+    approvalName: `[작업의뢰] ${row.workRequestName}`,
     contentJson: buildSnapshot({
       fields: [
         ['문서번호', row.workRequestId],
         ['관리번호', row.documentNo],
-        ['의뢰명', row.title],
+        ['의뢰명', row.workRequestName],
         ['설비', row.equipmentId],
         ['발생일', row.occurredDate],
         ['긴급도', row.priorityCode],

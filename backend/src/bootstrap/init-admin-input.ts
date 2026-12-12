@@ -16,7 +16,12 @@ export async function promptInitialAdminInput(ask: Ask): Promise<InitialAdminInp
       throw new Error(`입력값은 1~${max}자여야 합니다: ${prompt}`);
     return value;
   };
-  const companyId = await required('회사 코드: ', 30);
+  const configuredCompanyId = process.env.INIT_COMPANY_ID?.trim();
+  const companyId = configuredCompanyId
+    ? configuredCompanyId
+    : await required('회사 코드: ', 30);
+  if (companyId.length > 30)
+    throw new Error('회사 코드는 1~30자여야 합니다.');
   const userId = await required('관리자 사용자 ID: ', 50);
   const password = await ask('초기 관리자 비밀번호: ', true);
   if (!password.trim() || Buffer.byteLength(password, 'utf8') > 72)

@@ -4,7 +4,7 @@ import { IsInt, IsOptional, IsString, Min } from 'class-validator';
 export class UpdateCodeItemDto {
   @IsOptional()
   @IsString()
-  name?: string;
+  codeItemName?: string;
 
   @IsOptional()
   @Type(() => Number)

@@ -1,7 +1,7 @@
 export interface SiteResponseDto {
   companyId: string;
   siteId: string;
-  name: string;
+  siteName: string;
   deleteYn: string;
   createdBy: string;
   createdAt: Date;

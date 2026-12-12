@@ -7,10 +7,12 @@ import { WorkPermitService } from './work-permit.service';
 import { WorkPermitTemplate } from './entities/work-permit-template.entity';
 import { WorkPermitTemplateController } from './work-permit-template.controller';
 import { WorkPermitTemplateService } from './work-permit-template.service';
+import { DocumentPolicyModule } from '../../common/policy/document-policy.module';
 
 @Module({
   imports: [
     WorkPermitRequestModule,
+    DocumentPolicyModule,
     TypeOrmModule.forFeature([WorkPermit, WorkPermitTemplate]),
   ],
   controllers: [WorkPermitController, WorkPermitTemplateController],

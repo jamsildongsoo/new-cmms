@@ -1,6 +1,6 @@
 export interface CompanyResponseDto {
   companyId: string;
-  name: string;
+  companyName: string;
   registrationNumber: string | null;
   contactName: string | null;
   phoneNumber: string | null;

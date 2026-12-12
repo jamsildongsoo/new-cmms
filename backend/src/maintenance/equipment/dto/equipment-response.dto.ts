@@ -7,7 +7,7 @@ export interface EquipmentResponseDto {
   permitTargetYn: string;
   legalInspectionDate: string | null;
   legalNextInspectionDate: string | null;
-  name: string;
+  equipmentName: string;
   typeCode: string;
   location: string | null;
   maker: string | null;

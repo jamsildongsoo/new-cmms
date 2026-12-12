@@ -7,7 +7,7 @@ import { AuditEntity } from '../../../common/entities/audit.entity';
 export class Material extends AuditEntity {
   @PrimaryColumn({ type: 'varchar', length: 30 }) companyId: string;
   @PrimaryColumn({ type: 'varchar', length: 50 }) materialId: string;
-  @Column({ type: 'varchar', length: 150 }) name: string;
+  @Column({ type: 'varchar', length: 150 }) materialName: string;
   @Column({ type: 'varchar', length: 50 }) typeCode: string;
   @Column({ type: 'varchar', length: 30 }) baseUnit: string;
   @Column({ type: 'text', nullable: true }) spec: string | null;

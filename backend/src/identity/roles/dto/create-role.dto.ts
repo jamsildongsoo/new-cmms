@@ -5,5 +5,5 @@ export class CreateRoleDto {
   roleId: string;
 
   @IsString()
-  name: string;
+  roleName: string;
 }

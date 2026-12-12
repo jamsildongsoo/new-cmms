@@ -21,7 +21,7 @@ export class WorkPermitTemplateService {
     const byType = new Map(rows.map((row) => [row.permitType, row]));
     return Object.keys(PERMIT_NAMES).map((permitType) => ({
       permitType,
-      name: PERMIT_NAMES[permitType as keyof typeof PERMIT_NAMES],
+      permitTypeName: PERMIT_NAMES[permitType as keyof typeof PERMIT_NAMES],
       templateJson: byType.get(permitType)?.templateJson ?? { sections: [] },
     }));
   }

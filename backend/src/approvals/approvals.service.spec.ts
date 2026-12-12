@@ -159,7 +159,7 @@ function fixture() {
     approvalDraft: jest.fn(async () => ({
       refModule: 'PERMIT',
       refId: 'permit',
-      title: '서버 원본',
+      approvalName: '서버 원본',
       contentJson,
       attachmentId: null,
       steps: [
@@ -201,7 +201,7 @@ function fixture() {
         .map((id) => ({
           companyId: where.companyId,
           userId: id,
-          name: id,
+          userName: id,
           deptId: 'D1',
           deleteYn: 'N',
         })),
@@ -255,7 +255,7 @@ function fixture() {
     service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
       documentNo: ' AP-202611-001 ',
-      title: '결재 테스트',
+      approvalName: '결재 테스트',
       contentJson,
       steps: line,
       submit,
@@ -278,7 +278,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, workPermit } = fixture();
     const approval = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: 'forged',
+      approvalName: 'forged',
       contentJson: { type: 'doc', content: [] },
       refModule: 'PERMIT',
       refId: 'permit',
@@ -288,7 +288,7 @@ describe('ApprovalsService agreement flow', () => {
       ],
       submit: true,
     });
-    expect(approval.title).toBe('서버 원본');
+    expect(approval.approvalName).toBe('서버 원본');
     expect(
       approval.steps
         .filter((s) => ['APPROVER', 'AGREE'].includes(s.type))
@@ -312,7 +312,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, workRequest } = fixture();
     const approval = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: '의뢰 승인',
+      approvalName: '의뢰 승인',
       contentJson,
       refModule: 'WRKREQ',
       refId: 'request',
@@ -350,7 +350,7 @@ describe('ApprovalsService agreement flow', () => {
       const { service, headers } = fixture();
       const draft = await service.create(actor('author'), {
         approvalId: 'APPROV-202611-00001',
-        title: '원본 첨부',
+        approvalName: '원본 첨부',
         contentJson,
         refModule,
         refId: 'source-id',
@@ -388,7 +388,7 @@ describe('ApprovalsService agreement flow', () => {
       (
         await service.create(actor('author'), {
           approvalId: 'APPROV-202611-00001',
-          title: '첨부 없음',
+          approvalName: '첨부 없음',
           contentJson,
           refModule: 'WRKORD',
           refId: 'source',
@@ -404,7 +404,7 @@ describe('ApprovalsService agreement flow', () => {
     await expect(
       service.create(actor('author'), {
         approvalId: 'APPROV-202611-00001',
-        title: '원본 없음',
+        approvalName: '원본 없음',
         contentJson,
         refModule: 'WRKORD',
         refId: 'foreign',
@@ -414,7 +414,7 @@ describe('ApprovalsService agreement flow', () => {
     await expect(
       service.create(actor('author'), {
         approvalId: 'APPROV-202611-00001',
-        title: '불완전 참조',
+        approvalName: '불완전 참조',
         contentJson,
         refModule: 'WRKORD',
         steps: [],
@@ -425,7 +425,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, headers } = fixture();
     const draft = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: '일반 결재',
+      approvalName: '일반 결재',
       contentJson,
       attachmentId: 'own-files',
       steps: [],
@@ -465,7 +465,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service } = fixture();
     const saved = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: 'No management number',
+      approvalName: 'No management number',
       contentJson,
       steps: [{ type: 'AGREE', userId: 'reviewer' }],
       submit: true,
@@ -485,7 +485,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, pm } = fixture();
     const approval = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: 'Linked PM',
+      approvalName: 'Linked PM',
       contentJson,
       refModule: 'PMAINT',
       refId: 'pm-1',
@@ -507,7 +507,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, pm, headers } = fixture();
     const approval = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: 'Linked PM',
+      approvalName: 'Linked PM',
       contentJson,
       refModule: 'PMAINT',
       refId: 'pm-1',
@@ -534,7 +534,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, workOrder } = fixture();
     const approval = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: 'Work Order',
+      approvalName: 'Work Order',
       contentJson,
       refModule: 'WRKORD',
       refId: 'wo-1',
@@ -556,7 +556,7 @@ describe('ApprovalsService agreement flow', () => {
     const { service, workOrder, headers } = fixture();
     const approval = await service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: 'Work Order',
+      approvalName: 'Work Order',
       contentJson,
       refModule: 'WRKORD',
       refId: 'wo-1',
@@ -612,7 +612,7 @@ describe('ApprovalsService agreement flow', () => {
     try {
       const approval = await service.create(actor('author'), {
         approvalId: 'APPROV-202611-00001',
-        title: 'Linked document',
+        approvalName: 'Linked document',
         contentJson,
         refModule: 'PMAINT',
         refId: 'e6c2f691-e88a-4f82-9868-2db8f2d52b18',
@@ -654,7 +654,7 @@ describe('ApprovalsService agreement flow', () => {
     expect(updated.documentNo).toBe('AP-202611-002');
     expect(updated.approvalId).toBe(draft.approvalId);
     const unchanged = await service.update(actor('author'), draft.approvalId, {
-      title: '제목 수정',
+      approvalName: '제목 수정',
     });
     expect(unchanged.documentNo).toBe('AP-202611-002');
     expect(
@@ -819,7 +819,7 @@ describe('Purchase approval linking', () => {
         refModule === 'PURREQ' ? purchaseOrders : purchaseRequests;
       const row = await service.create(actor('author'), {
         approvalId: 'APPROV-202611-00001',
-        title: '구매 결재',
+        approvalName: '구매 결재',
         contentJson,
         refModule,
         refId: 'source',
@@ -857,7 +857,7 @@ it.each(['unknown', 'BORD', 'toString'])(
     await expect(
       service.create(actor('author'), {
         approvalId: 'APPROV-202611-00001',
-        title: '잘못된 연결',
+        approvalName: '잘못된 연결',
         contentJson,
         refModule,
         refId: 'source',
@@ -878,7 +878,7 @@ it.each([
   await expect(
     service.create(actor('author'), {
       approvalId: 'APPROV-202611-00001',
-      title: '본문 검사',
+      approvalName: '본문 검사',
       contentJson: invalid,
       steps: [],
     }),
@@ -889,7 +889,7 @@ it('allows editing a permit approval line independently and retains it on unrela
   const { service } = fixture();
   const saved = await service.create(actor('author'), {
     approvalId: 'APPROV-202611-00001',
-    title: '원문 제목',
+    approvalName: '원문 제목',
     contentJson,
     refModule: 'PERMIT',
     refId: 'permit',

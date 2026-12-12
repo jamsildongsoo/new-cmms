@@ -8,6 +8,7 @@
   "scripts": {
     "build": "nest build",
     "init:admin": "node dist/bootstrap/init-admin.js",
+    "init:sample-data": "node dist/bootstrap/init-sample-data.js",
     "migration:run": "node dist/database/run-migrations.js",
     "migration:show": "typeorm migration:show -d dist/database/data-source.js",
     "migration:generate": "node -r ts-node/register -r tsconfig-paths/register ./node_modules/typeorm/cli.js migration:generate -d src/database/data-source.ts",

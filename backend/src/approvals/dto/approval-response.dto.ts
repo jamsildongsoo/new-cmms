@@ -6,7 +6,7 @@ export interface ApprovalUserInfoDto {
   userName: string;
   deptId: string | null;
   deptName: string | null;
-  title: string | null;
+  userTitle: string | null;
   position: string | null;
 }
 
@@ -14,7 +14,7 @@ export interface ApprovalStepResponseDto {
   userName: string | null;
   deptId: string | null;
   deptName: string | null;
-  title: string | null;
+  userTitle: string | null;
   position: string | null;
   companyId: string;
   approvalId: string;
@@ -30,14 +30,14 @@ export interface ApprovalStepResponseDto {
 export interface ApprovalListItemDto {
   approvalId: string;
   documentNo: string;
-  title: string;
+  approvalName: string;
   submitterId: string;
   status: DocumentStatus;
   submittedAt: Date | null;
   completedAt: Date | null;
-  submitterName: string | null;
+  submitterUserName: string | null;
   submitterDeptName: string | null;
-  submitterTitle: string | null;
+  submitterUserTitle: string | null;
 }
 
 export interface ApprovalResponseDto {
@@ -49,7 +49,7 @@ export interface ApprovalResponseDto {
   documentNo: string;
   refModule: string | null;
   refId: string | null;
-  title: string;
+  approvalName: string;
   contentJson: unknown;
   submitterId: string;
   status: DocumentStatus;

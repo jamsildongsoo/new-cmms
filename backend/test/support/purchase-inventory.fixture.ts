@@ -151,7 +151,7 @@ export async function post(
       user.companyId,
       'INVDOC',
     ),
-    title: kind,
+    inventoryDocumentName: kind,
     documentNo: '',
     ...kindMap[kind],
     postingDate: '20260301',
@@ -169,7 +169,7 @@ export async function approvedRequest(quantity: string) {
     actor,
     id,
     {
-      title: '구매요청',
+      purchaseRequestName: '구매요청',
       requestDate: '20260301',
       items: [{ itemId: randomUUID(), materialId: 'M1', quantity }],
     },

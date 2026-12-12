@@ -44,7 +44,7 @@ export function WarehouseListPage() {
                 columns: ['코드', '명칭', '사업장'],
                 rows: rows.map((row) => [
                   row.warehouseId,
-                  row.name,
+                  row.warehouseName,
                   row.siteId,
                 ]),
               })
@@ -82,7 +82,7 @@ export function WarehouseListPage() {
               </Link>
             ),
           },
-          { key: 'name', label: '명칭', render: (row) => row.name },
+          { key: 'warehouseName', label: '명칭', render: (row) => row.warehouseName },
           {
             key: 'siteId',
             label: '사업장코드',

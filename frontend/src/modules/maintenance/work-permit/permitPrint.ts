@@ -2,7 +2,7 @@
 import type { PermitRecord, PermitData } from './permit.api'
 // 입력·출력 항목 변경 시 PermitPages.tsx와 백엔드 permit-template.ts/DTO/검증/approvalDraft를 함께 수정한다.
 export const permitDataLabels: Record<keyof PermitData, string> = {
-  title: '작업명',
+  workPermitName: '작업명',
   applicationDate: '신청일',
   applicantType: '신청인 구분',
   applicantName: '신청인',
@@ -19,7 +19,7 @@ export const permitDataLabels: Record<keyof PermitData, string> = {
 export const permitPrintCss = `@page{size:A4;margin:10mm}*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif;font-size:9pt;line-height:1.15;color:#000;margin:0}h1{font-size:17pt;text-align:center;margin:0 0 3mm}h2{font-size:10pt;margin:1.5mm 0 .7mm}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #333;padding:.7mm;overflow-wrap:anywhere;white-space:pre-wrap;vertical-align:middle}th{font-weight:600;background:#eee}p{margin:1mm 0}.blank{height:8mm}.note{font-size:8pt}section{break-inside:avoid;margin-bottom:1.5mm} .stamp{font-size:8pt}.permit-page{break-after:page}.permit-page:last-child{break-after:auto}`
 export function permitPrintHtml(
   row: PermitRecord,
-  names: Record<string, string>,
+  permitTypeNames: Record<string, string>,
   _approvals: { userId: string; actedAt: string }[],
   _userNames: Record<string, string> = {},
 ) {
@@ -44,17 +44,17 @@ export function permitPrintHtml(
     'GENERAL',
     ...row.permitTypes.filter((type) => type !== 'GENERAL'),
   ]
-  const titles = types.map((type) => `${names[type] ?? type}작업 허가서`)
+  const titles = types.map((type) => `${permitTypeNames[type] ?? type}작업 허가서`)
   const columns =
     '<colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>'
   const requirementColumns =
     '<colgroup><col style="width:15%"><col style="width:35%"><col style="width:35%"><col style="width:15%"></colgroup>'
   const confirmations = `<section><table aria-label="안전조치 및 작업완료 확인">${columns}<tr><th colspan="2">안전조치 확인</th><th colspan="2">작업완료 확인</th></tr>${['날짜/시간', '입회자', '작업자'].map((label) => `<tr class="blank"><th>${label}</th><td></td><th>${label}</th><td></td></tr>`).join('')}</table></section>`
-  const supplements = Object.entries(names)
+  const supplements = Object.entries(permitTypeNames)
     .filter(([type]) => type !== 'GENERAL')
     .map(
-      ([type, name]) =>
-        `${row.permitTypes.includes(type) ? '☑' : '□'} ${esc(name)}`,
+      ([type, permitTypeName]) =>
+        `${row.permitTypes.includes(type) ? '☑' : '□'} ${esc(permitTypeName)}`,
     )
     .join(' ')
   const pages = types
@@ -63,21 +63,21 @@ export function permitPrintHtml(
         (section) => section.type === type,
       )
       if (!sections.length)
-        throw new Error(`${names[type] ?? type} 허가서의 내용이 없습니다.`)
+        throw new Error(`${permitTypeNames[type] ?? type} 허가서의 내용이 없습니다.`)
       const title = titles[index]
       const text = (key: 'specialRequirements' | 'safetyReviewOpinion') =>
         sections.map((section) => section[key]).join('\n')
       const requirements = sections
         .map(
           (section) =>
-            `<tr><th>${esc(names[section.type] ?? section.type)}</th><td colspan="2">${esc(section.safetyRequirements)}</td><td></td></tr>`,
+            `<tr><th>${esc(permitTypeNames[section.type] ?? section.type)}</th><td colspan="2">${esc(section.safetyRequirements)}</td><td></td></tr>`,
         )
         .join('')
       return `<article class="permit-page" data-permit-type="${esc(type)}">
 <h1>${esc(title)}</h1>
 <section><h2>작업 정보</h2><table>${columns}
 <tr><th>허가번호</th>${cell(row.workPermitId ?? row.workPermitRequestId ?? row.documentNo)}<th>유형</th>${cell(data.workType === 'INTERNAL' ? '자체' : '외주')}</tr>
-<tr><th>작업명</th>${cell(data.title)}<th>작업지역</th>${cell(data.location)}</tr>
+<tr><th>작업명</th>${cell(data.workPermitName)}<th>작업지역</th>${cell(data.location)}</tr>
 <tr><th>대상 설비</th><td colspan="3">${esc(data.equipmentNo ? `${data.equipmentNo}(${data.equipmentName})` : data.equipmentName)}</td></tr>
 <tr><th>신청인 / 소속</th><td>${esc(data.applicantName)} / ${esc(data.organization)}</td><th>허가기간</th><td>${esc(data.startTime)} ~ ${esc(data.endTime)}</td></tr>
 <tr><th>작업개요</th><td colspan="3">${esc(data.summary)}</td></tr>
@@ -97,7 +97,7 @@ ${confirmations}
 
 async function preparedFrame(
   row: PermitRecord,
-  names: Record<string, string>,
+  permitTypeNames: Record<string, string>,
   approvals: { userId: string; actedAt: string }[],
   userNames: Record<string, string>,
 ) {
@@ -106,7 +106,7 @@ async function preparedFrame(
   document.body.appendChild(frame)
   const doc = frame.contentDocument!
   doc.open()
-  doc.write(permitPrintHtml(row, names, approvals, userNames))
+  doc.write(permitPrintHtml(row, permitTypeNames, approvals, userNames))
   doc.close()
   await doc.fonts.ready
   const pages = [...doc.querySelectorAll<HTMLElement>('.permit-page')]
@@ -126,23 +126,23 @@ async function preparedFrame(
 }
 export async function validatePermitPrint(
   row: PermitRecord,
-  names: Record<string, string>,
+  permitTypeNames: Record<string, string>,
   userNames: Record<string, string> = {},
 ) {
   const approvals = [row.issuerId, row.approverId].map((userId) => ({
     userId,
     actedAt: new Date().toISOString(),
   }))
-  const frame = await preparedFrame(row, names, approvals, userNames)
+  const frame = await preparedFrame(row, permitTypeNames, approvals, userNames)
   frame.remove()
 }
 export async function printPermit(
   row: PermitRecord,
-  names: Record<string, string>,
+  permitTypeNames: Record<string, string>,
   approvals: { userId: string; actedAt: string }[],
   userNames: Record<string, string> = {},
 ) {
-  const frame = await preparedFrame(row, names, approvals, userNames)
+  const frame = await preparedFrame(row, permitTypeNames, approvals, userNames)
   frame.contentWindow?.addEventListener('afterprint', () => frame.remove(), {
     once: true,
   })

@@ -15,7 +15,7 @@ export class PreventiveMaintenance extends AuditEntity {
   documentNo: string;
 
   @Column({ type: 'varchar', length: 200 })
-  title: string;
+  pmName: string;
 
   @Column({ type: 'varchar', length: 50 })
   equipmentId: string;

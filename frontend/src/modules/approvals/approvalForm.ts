@@ -15,7 +15,7 @@ export interface ApprovalFormStep extends ApprovalStepPayload {
   userName: string
   deptId: string
   deptName: string
-  title: string
+  userTitle: string
   position: string
 }
 
@@ -28,7 +28,7 @@ export const stepFromUser = (
   userName: info.userName,
   deptId: info.deptId ?? '',
   deptName: info.deptName ?? '',
-  title: info.title ?? '',
+  userTitle: info.userTitle ?? '',
   position: info.position ?? '',
 })
 
@@ -38,7 +38,7 @@ export interface ApprovalFormState {
   documentNo: string
   refModule: string | null
   refId: string | null
-  title: string
+  approvalName: string
   contentJson: unknown
   attachmentId: string | null
   line: ApprovalFormStep[]
@@ -53,7 +53,7 @@ export function newForm(): ApprovalFormState {
     documentNo: '',
     refModule: null,
     refId: null,
-    title: '',
+    approvalName: '',
     contentJson: emptyContent,
     attachmentId: null,
     line: [],
@@ -67,7 +67,7 @@ export function toForm(approval: Approval): ApprovalFormState {
     documentNo: approval.documentNo ?? '',
     refModule: approval.refModule,
     refId: approval.refId,
-    title: approval.title,
+    approvalName: approval.approvalName,
     contentJson: approval.contentJson,
     attachmentId: approval.attachmentId,
     sourceAttachmentIds: approval.sourceAttachmentIds,
@@ -88,7 +88,7 @@ function toFormStep(step: ApprovalStep): ApprovalFormStep {
     userName: step.userName ?? '',
     deptId: step.deptId ?? '',
     deptName: step.deptName ?? '',
-    title: step.title ?? '',
+    userTitle: step.userTitle ?? '',
     position: step.position ?? '',
   }
 }
@@ -98,7 +98,7 @@ export function toPayload(form: ApprovalFormState): ApprovalPayload {
     documentNo: form.documentNo,
     refModule: form.refModule,
     refId: form.refId,
-    title: form.title,
+    approvalName: form.approvalName,
     contentJson: form.contentJson,
     attachmentId: form.attachmentId,
     steps: [...form.line, ...form.references].map(({ type, userId }) => ({

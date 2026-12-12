@@ -18,7 +18,7 @@ import {
 import { PERMIT_NAMES } from '../permit-template';
 // API 계약: frontend/src/modules/maintenance/work-permit/permit.api.ts의 PermitData와 함께 수정한다.
 export class PermitDataDto {
-  @IsString() @IsNotEmpty() @MaxLength(100) title: string;
+  @IsString() @IsNotEmpty() @MaxLength(100) workPermitName: string;
   @IsString() @IsNotEmpty() applicationDate: string;
   @IsIn(['INTERNAL', 'EXTERNAL']) applicantType: string;
   @IsString() @IsNotEmpty() @MaxLength(50) applicantName: string;

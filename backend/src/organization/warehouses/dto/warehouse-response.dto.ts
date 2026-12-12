@@ -2,7 +2,7 @@ export interface WarehouseResponseDto {
   companyId: string;
   warehouseId: string;
   siteId: string;
-  name: string;
+  warehouseName: string;
   deleteYn: string;
   createdBy: string;
   createdAt: Date;

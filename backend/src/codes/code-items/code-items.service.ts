@@ -64,7 +64,7 @@ export class CodeItemsService {
       companyId: userContext.companyId,
       codeId: normalizedCodeId,
       codeItemId,
-      name: this.requireTrimmedString(dto.name, 'name'),
+      codeItemName: this.requireTrimmedString(dto.codeItemName, 'codeItemName'),
       sortOrder: this.normalizeSortOrder(dto.sortOrder),
     });
 
@@ -83,8 +83,8 @@ export class CodeItemsService {
       codeItemId,
     );
 
-    if (dto.name !== undefined) {
-      item.name = this.requireTrimmedString(dto.name, 'name');
+    if (dto.codeItemName !== undefined) {
+      item.codeItemName = this.requireTrimmedString(dto.codeItemName, 'codeItemName');
     }
     if (dto.sortOrder !== undefined) {
       item.sortOrder = this.normalizeSortOrder(dto.sortOrder);
@@ -178,7 +178,7 @@ export class CodeItemsService {
       companyId: item.companyId,
       codeId: item.codeId,
       codeItemId: item.codeItemId,
-      name: item.name,
+      codeItemName: item.codeItemName,
       sortOrder: item.sortOrder,
     };
   }

@@ -6,7 +6,6 @@ import { CreatePurchaseRequestDto } from './dto/create-purchase-request.dto';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -70,7 +69,7 @@ export class PurchaseRequestService {
       .select([
         'p.requestId',
         'p.documentNo',
-        'p.title',
+        'p.purchaseRequestName',
         'p.requestDate',
         'p.requiredDate',
         'p.siteId',
@@ -81,7 +80,7 @@ export class PurchaseRequestService {
       ])
       .orderBy('p.createdAt', 'DESC')
       .addOrderBy('p.requestId', 'DESC');
-    applyTypedSearch(q, filter.search, filter.searchType, { id: 'p.requestId', documentNo: 'p.documentNo', title: 'p.title', createdBy: 'p.createdBy' }, ['p.requestId', 'p.documentNo', 'p.title']);
+    applyTypedSearch(q, filter.searchType, filter.searchVal, { id: 'p.requestId', documentNo: 'p.documentNo', purchaseRequestName: 'p.purchaseRequestName', createdBy: 'p.createdBy' });
     const [items, total] = await q.skip(offset).take(limit).getManyAndCount();
     const orderStatusByRequest = new Map<string, string>();
     if (items.length) {
@@ -119,10 +118,10 @@ export class PurchaseRequestService {
     }
     return {
       items: items.map(
-        ({ requestId, documentNo, title, requestDate, requiredDate, siteId, deptId, requesterId, priorityCode, status }) => ({
+        ({ requestId, documentNo, purchaseRequestName, requestDate, requiredDate, siteId, deptId, requesterId, priorityCode, status }) => ({
           requestId,
           documentNo,
-          title,
+          purchaseRequestName,
           requestDate,
           requiredDate,
           siteId,
@@ -141,7 +140,7 @@ export class PurchaseRequestService {
   // 작성 화면의 선택 목록은 일반 목록의 페이지네이션과 분리한다.
   async listForReference(user: UserContext) {
     return this.scoped(user)
-      .select(['p.requestId', 'p.documentNo', 'p.title'])
+      .select(['p.requestId', 'p.documentNo', 'p.purchaseRequestName'])
       .andWhere('p.status = :status', { status: DocumentStatus.CONFIRMED })
       .orderBy('p.createdAt', 'DESC')
       .addOrderBy('p.requestId', 'DESC')
@@ -163,17 +162,12 @@ export class PurchaseRequestService {
     });
     return Object.assign({}, row, { items });
   }
-  private editable(user: UserContext, row: Header) {
-    if (row.status !== DocumentStatus.DRAFT || row.createdBy !== user.userId)
-      throw new ForbiddenException('작성자만 초안을 처리할 수 있습니다.');
-  }
   private text(value: unknown, label: string) {
     if (typeof value !== 'string' || !value.trim())
       throw new BadRequestException(`${label}을 입력하십시오.`);
     return value.trim();
   }
   async options(user: UserContext) {
-    this.scoped(user);
     const companyId = user.companyId;
     const [materials, sites, departments, users] = await Promise.all([
       (this.transactionManager ?? this.db).getRepository(Material).find({
@@ -191,15 +185,15 @@ export class PurchaseRequestService {
         .find({ where: { companyId, deleteYn: 'N' } }),
     ]);
     const options = {
-      materials: materials.map(({ materialId, name, spec, baseUnit }) => ({
+      materials: materials.map(({ materialId, materialName, spec, baseUnit }) => ({
         materialId,
-        name,
+        materialName,
         spec,
         baseUnit,
       })),
-      sites: sites.map((r) => ({ value: r.siteId, label: r.name })),
-      departments: departments.map((r) => ({ value: r.deptId, label: r.name })),
-      users: users.map((r) => ({ value: r.userId, label: r.name })),
+      sites: sites.map((r) => ({ value: r.siteId, label: r.siteName })),
+      departments: departments.map((r) => ({ value: r.deptId, label: r.deptName })),
+      users: users.map((r) => ({ value: r.userId, label: r.userName })),
     };
     return options;
   }
@@ -215,7 +209,8 @@ export class PurchaseRequestService {
         null;
       if (!create) {
         old = await this.findOne(user, id, manager);
-        this.editable(user, old);
+        this.documentPolicy.assertDraft(old);
+        this.documentPolicy.assertOwner(old, user.userId);
       } else if (
         await this.headers(manager).findOneBy({
           companyId: user.companyId,
@@ -223,8 +218,10 @@ export class PurchaseRequestService {
         })
       )
         throw new ConflictException('이미 존재하는 문서입니다.');
-      const siteId = dto.siteId ?? old?.siteId ?? user.siteId!,
-        deptId = dto.deptId ?? old?.deptId ?? user.deptId;
+      if (!user.siteId)
+        throw new BadRequestException('사업장이 지정된 사용자만 구매요청을 작성할 수 있습니다.');
+      const siteId = old?.siteId ?? user.siteId;
+      const deptId = old ? old.deptId : user.deptId ?? null;
       const seen = new Set<string>(),
         items: Item[] = [];
       for (const [index, input] of dto.items.entries()) {
@@ -252,12 +249,11 @@ export class PurchaseRequestService {
           itemId,
           sortOrder: index,
           materialId: input.materialId,
-          materialName: oldItem?.materialName ?? material.name,
+          materialName: oldItem?.materialName ?? material.materialName,
           spec: oldItem?.spec ?? material.spec,
           baseUnit: oldItem?.baseUnit ?? material.baseUnit,
           quantity,
 
-          note: input.note?.trim() || null,
         };
         items.push(item);
       }
@@ -265,7 +261,7 @@ export class PurchaseRequestService {
         companyId: user.companyId,
         requestId: id,
         documentNo: dto.documentNo?.trim() ?? '',
-        title: this.text(dto.title, '제목'),
+        purchaseRequestName: this.text(dto.purchaseRequestName, '제목'),
         siteId,
         deptId,
         requesterId: dto.requesterId ?? old?.requesterId ?? user.userId,
@@ -295,19 +291,12 @@ export class PurchaseRequestService {
       if (items.length) await this.items(manager).save(items);
     });
     // 대상 접근 검사는 수정 전에 수행한다. 저장 응답은 입력 소속으로 재검사하지 않는다.
-    const saved = await this.headers().findOneByOrFail({
-      companyId: user.companyId,
-      requestId: id,
-    });
-    const savedItems = await this.items().find({
-      where: { companyId: user.companyId, requestId: id },
-      order: { sortOrder: 'ASC' },
-    });
-    return Object.assign({}, saved, { items: savedItems });
+    return this.findOne(user, id);
   }
   async assertCanSubmit(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    this.editable(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     if (!row.items.length)
       throw new BadRequestException('품목을 입력하십시오.');
     businessDate(row.requestDate);
@@ -326,7 +315,8 @@ export class PurchaseRequestService {
   }
   async remove(user: UserContext, id: string) {
     const row = await this.findOne(user, id);
-    this.editable(user, row);
+    this.documentPolicy.assertDraft(row);
+    this.documentPolicy.assertOwner(row, user.userId);
     await this.headers().update(
       { companyId: user.companyId, requestId: id },
       { deleteYn: 'Y', updatedBy: user.userId, updatedAt: new Date() },

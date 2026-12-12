@@ -67,19 +67,19 @@ export class UsersService {
     ]);
     return {
       companyId: user.companyId,
-      companyName: company?.name ?? null,
+      companyName: company?.companyName ?? null,
       userId: user.userId,
-      name: user.name,
+      userName: user.userName,
       email: user.email,
       phoneNumber: user.phoneNumber,
-      title: user.title,
+      userTitle: user.userTitle,
       position: user.position,
       siteId: user.siteId,
-      siteName: site?.name ?? null,
+      siteName: site?.siteName ?? null,
       deptId: user.deptId,
-      deptName: department?.name ?? null,
+      deptName: department?.deptName ?? null,
       roleId: user.roleId,
-      roleName: role?.name ?? null,
+      roleName: role?.roleName ?? null,
       accessScope: user.accessScope,
     };
   }
@@ -165,12 +165,12 @@ export class UsersService {
       }),
     ]);
     return {
-      sites: sites.map((row) => ({ id: row.siteId, name: row.name })),
+      sites: sites.map((row) => ({ siteId: row.siteId, siteName: row.siteName })),
       departments: departments.map((row) => ({
-        id: row.deptId,
-        name: row.name,
+        deptId: row.deptId,
+        deptName: row.deptName,
       })),
-      roles: roles.map((row) => ({ id: row.roleId, name: row.name })),
+      roles: roles.map((row) => ({ roleId: row.roleId, roleName: row.roleName })),
     };
   }
 
@@ -217,10 +217,10 @@ export class UsersService {
       companyId: userContext.companyId,
       userId: validatedDto.userId,
       passwordHash: await hash(validatedDto.password, PASSWORD_HASH_ROUNDS),
-      name: validatedDto.name,
+      userName: validatedDto.userName,
       email: validatedDto.email,
       phoneNumber: validatedDto.phoneNumber,
-      title: validatedDto.title,
+      userTitle: validatedDto.userTitle,
       position: validatedDto.position,
       roleId: validatedDto.roleId,
       siteId: validatedDto.siteId,
@@ -265,10 +265,10 @@ export class UsersService {
     await this.userRepository.update(
       { companyId: userContext.companyId, userId },
       {
-        name: validatedDto.name,
+        userName: validatedDto.userName,
         email: validatedDto.email,
         phoneNumber: validatedDto.phoneNumber,
-        title: validatedDto.title,
+        userTitle: validatedDto.userTitle,
         position: validatedDto.position,
         roleId: validatedDto.roleId,
         siteId: validatedDto.siteId,
@@ -331,7 +331,7 @@ export class UsersService {
       createUserDto.password,
       'password',
     );
-    const name = this.requireTrimmedString(createUserDto.name, 'name');
+    const userName = this.requireTrimmedString(createUserDto.userName, 'userName');
     const roleId = this.requireTrimmedString(createUserDto.roleId, 'roleId');
     const siteId = this.requireTrimmedString(createUserDto.siteId, 'siteId');
     const deptId = this.requireTrimmedString(createUserDto.deptId, 'deptId');
@@ -340,10 +340,10 @@ export class UsersService {
     return {
       userId,
       password,
-      name,
+      userName,
       email: this.normalizeNullableString(createUserDto.email),
       phoneNumber: this.normalizeNullableString(createUserDto.phoneNumber),
-      title: this.normalizeNullableString(createUserDto.title),
+      userTitle: this.normalizeNullableString(createUserDto.userTitle),
       position: this.normalizeNullableString(createUserDto.position),
       roleId,
       siteId,
@@ -361,10 +361,10 @@ export class UsersService {
         updateUserDto.password === undefined
           ? undefined
           : this.requireTrimmedString(updateUserDto.password, 'password'),
-      name:
-        updateUserDto.name === undefined
+      userName:
+        updateUserDto.userName === undefined
           ? undefined
-          : this.requireTrimmedString(updateUserDto.name, 'name'),
+          : this.requireTrimmedString(updateUserDto.userName, 'userName'),
       email:
         updateUserDto.email === undefined
           ? undefined
@@ -373,10 +373,10 @@ export class UsersService {
         updateUserDto.phoneNumber === undefined
           ? undefined
           : this.normalizeNullableString(updateUserDto.phoneNumber),
-      title:
-        updateUserDto.title === undefined
+      userTitle:
+        updateUserDto.userTitle === undefined
           ? undefined
-          : this.normalizeNullableString(updateUserDto.title),
+          : this.normalizeNullableString(updateUserDto.userTitle),
       position:
         updateUserDto.position === undefined
           ? undefined
@@ -452,15 +452,15 @@ export class UsersService {
     return {
       companyId: user.companyId,
       userId: user.userId,
-      name: user.name,
+      userName: user.userName,
       email: user.email,
       phoneNumber: user.phoneNumber,
-      title: user.title,
+      userTitle: user.userTitle,
       position: user.position,
       roleId: user.roleId,
       siteId: user.siteId,
-      siteName: site?.name ?? null,
-      deptName: department?.name ?? null,
+      siteName: site?.siteName ?? null,
+      deptName: department?.deptName ?? null,
       deptId: user.deptId,
       accessScope: user.accessScope,
       deleteYn: user.deleteYn,

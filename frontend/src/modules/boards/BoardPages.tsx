@@ -14,6 +14,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { TypedSearchForm } from '@/shared/ui/TypedSearchForm'
 import {
   boardApi,
+  type BoardSearchType,
   type BoardDetail,
   type BoardComment,
   type BoardPage,
@@ -24,9 +25,9 @@ const textareaClass =
 export function BoardListPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState(''),
-    [searchType, setSearchType] = useState('title'),
+    [searchType, setSearchType] = useState<BoardSearchType>('boardName'),
     [filter, setFilter] = useState(''),
-    [filterType, setFilterType] = useState('title'),
+    [filterType, setFilterType] = useState<BoardSearchType>('boardName'),
     [page, setPage] = useState(1),
     [reload, setReload] = useState(0)
   const [result, setResult] = useState<BoardPage>({
@@ -62,7 +63,7 @@ export function BoardListPage() {
       title: '게시판 목록',
       columns: ['제목', '작성자', '작성일'],
       rows: result.items.map((r) => [
-        r.title,
+        r.boardName,
         r.createdBy,
         formatDateTime(r.createdAt),
       ]),
@@ -85,17 +86,17 @@ export function BoardListPage() {
         </div>
       </div>
       <TypedSearchForm
-        options={[{ value: 'title', label: '제목' }, { value: 'content', label: '본문' },
+        options={[{ value: 'boardName', label: '게시글명' }, { value: 'content', label: '본문' },
           { value: 'createdBy', label: '작성자' }]}
-        searchType={searchType} onSearchTypeChange={setSearchType}
+        searchType={searchType} onSearchTypeChange={(value) => setSearchType(value as BoardSearchType)}
         search={search} onSearchChange={setSearch} loading={loading}
         onSubmit={(event) => {
           event.preventDefault(); setLoading(true); setPage(1);
           setFilter(search.trim()); setFilterType(searchType); setReload((value) => value + 1)
         }}
         onReset={() => {
-          setSearch(''); setSearchType('title'); setLoading(true); setPage(1);
-          setFilter(''); setFilterType('title'); setReload((value) => value + 1)
+          setSearch(''); setSearchType('boardName'); setLoading(true); setPage(1);
+          setFilter(''); setFilterType('boardName'); setReload((value) => value + 1)
         }}
       />
       {error && (
@@ -117,14 +118,14 @@ export function BoardListPage() {
             }
             columns={[
               {
-                key: 'title',
+                key: 'boardName',
                 label: '제목',
                 render: (r) => (
                   <Link
                     className="text-blue-700 underline"
                     to={`/boards/${r.boardId}`}
                   >
-                    {r.title}
+                    {r.boardName}
                   </Link>
                 ),
               },
@@ -162,7 +163,7 @@ export function BoardFormPage() {
   return <BoardEditor key={boardId ?? 'new'} id={boardId} />
 }
 const empty = {
-  title: '',
+  boardName: '',
   content: '',
   attachmentId: null as string | null,
 }
@@ -187,7 +188,7 @@ function BoardEditor({ id }: { id?: string }) {
         .then((row) => {
           if (!active) return
           const loaded = {
-            title: row.title,
+            boardName: row.boardName,
             content: row.content,
             attachmentId: row.attachmentId,
           }
@@ -212,7 +213,7 @@ function BoardEditor({ id }: { id?: string }) {
         ? await boardApi.update(record.boardId, form)
         : await boardApi.create(form)
       const loaded = {
-        title: saved.title,
+        boardName: saved.boardName,
         content: saved.content,
         attachmentId: saved.attachmentId,
       }
@@ -277,7 +278,7 @@ function BoardEditor({ id }: { id?: string }) {
               onClick={() =>
                 record &&
                 printDocument({
-                  title: form.title,
+                  title: form.boardName,
                   fields: [
                     ['작성자', record.createdBy],
                     ['작성일', formatDateTime(record.createdAt)],
@@ -327,13 +328,13 @@ function BoardEditor({ id }: { id?: string }) {
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           제목
           <Input
-            value={form.title}
+            value={form.boardName}
             required
             maxLength={200}
             readOnly={!owner}
             disabled={blocked}
             onChange={(event) =>
-              setForm((f) => ({ ...f, title: event.target.value }))
+              setForm((f) => ({ ...f, boardName: event.target.value }))
             }
           />
         </label>

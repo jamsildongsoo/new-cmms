@@ -87,7 +87,7 @@ function api() {
 async function post(user = actor(), extra = {}) {
   return numbering.createDocument(user, 'BORD', (id) =>
     service.create(user, id, {
-      title: '공지 제목',
+      boardName: '공지 제목',
       content: '본문',
       ...extra,
     }),
@@ -97,7 +97,7 @@ async function post(user = actor(), extra = {}) {
 
 it('requires authentication and lets an authenticated user without module permissions create/read a numbered post', async () => {
   await api().get('/boards').expect(401);
-  const payload = { title: '제목', content: '본문' };
+  const payload = { boardName: '제목', content: '본문' };
   const first = await api()
     .post('/boards')
     .set('x-test-user', 'owner')
@@ -119,7 +119,7 @@ it('accepts owner edits and denies another user even with an admin role', async 
   await api()
     .patch(`/boards/${board.boardId}`)
     .set('x-test-user', 'reader')
-    .send({ title: '변경', content: '변경' })
+    .send({ boardName: '변경', content: '변경' })
     .expect(403);
   await api()
     .delete(`/boards/${board.boardId}`)
@@ -128,7 +128,7 @@ it('accepts owner edits and denies another user even with an admin role', async 
   const edited = await api()
     .patch(`/boards/${board.boardId}`)
     .set('x-test-user', 'owner')
-    .send({ title: '수정 제목', content: '수정 본문' })
+    .send({ boardName: '수정 제목', content: '수정 본문' })
     .expect(200);
   expect((edited.body as Board).updatedBy).toBe('owner');
   expect((edited.body as Board).createdBy).toBe('owner');
@@ -145,7 +145,7 @@ it('isolates companies for lists, posts and every comment mutation', async () =>
     '찾을 수 없습니다',
   );
   await expect(
-    service.update(foreign, board.boardId, { title: '제목', content: '본문' }),
+    service.update(foreign, board.boardId, { boardName: '제목', content: '본문' }),
   ).rejects.toThrow('찾을 수 없습니다');
   await expect(service.remove(foreign, board.boardId)).rejects.toThrow(
     '찾을 수 없습니다',
@@ -204,7 +204,7 @@ it('rejects post deletion while comments remain, permits body edits, and permits
     .set('x-test-user', 'owner')
     .expect(409);
   await service.update(actor(), board.boardId, {
-    title: '본문 수정 허용',
+    boardName: '본문 수정 허용',
     content: '새 본문',
   });
   await service.removeComment(commenter, board.boardId, comment.commentId);
@@ -260,7 +260,7 @@ it('rejects forged company/author/status/ID and blank post/comment bodies', asyn
     .post('/boards')
     .set('x-test-user', 'owner')
     .send({
-      title: '제목',
+      boardName: '제목',
       content: '본문',
       companyId: 'B',
       createdBy: 'reader',
@@ -271,7 +271,7 @@ it('rejects forged company/author/status/ID and blank post/comment bodies', asyn
   await api()
     .post('/boards')
     .set('x-test-user', 'owner')
-    .send({ title: ' ', content: '본문' })
+    .send({ boardName: ' ', content: '본문' })
     .expect(400);
   const board = await post();
   await api()
@@ -287,10 +287,10 @@ it('rejects forged company/author/status/ID and blank post/comment bodies', asyn
 });
 it('paginates and searches only non-deleted posts in the authenticated company', async () => {
   const first = await post(),
-    second = await post(actor(), { title: '검색 대상' });
-  await post(actor('owner', 'B'), { title: '검색 대상' });
+    second = await post(actor(), { boardName: '검색 대상' });
+  await post(actor('owner', 'B'), { boardName: '검색 대상' });
   const result = await service.list(actor(), {
-    search: '검색 대상',
+    searchVal: '검색 대상',
     page: 1,
     limit: 1,
   });
@@ -303,14 +303,14 @@ it('paginates and searches only non-deleted posts in the authenticated company',
   expect((await service.list(actor())).total).toBe(1);
 });
 
-it('limits board search to the selected title, body, or author field', async () => {
-  const title = await post(actor(), { title: '펌프', content: '일반 내용' });
-  const body = await post(actor(), { title: '일반 제목', content: '펌프 점검' });
-  const author = await post(actor('reader'), { title: '다른 제목', content: '다른 내용' });
-  expect((await service.list(actor(), { search: '펌프', searchType: 'title' })).items.map((row) => row.boardId)).toEqual([title.boardId]);
-  expect((await service.list(actor(), { search: '펌프', searchType: 'content' })).items.map((row) => row.boardId)).toEqual([body.boardId]);
-  expect((await service.list(actor(), { search: 'reader', searchType: 'createdBy' })).items.map((row) => row.boardId)).toEqual([author.boardId]);
-  expect((await service.list(actor(), { search: title.boardId })).total).toBe(0);
+it('limits board search to the selected boardName, body, or author field', async () => {
+  const boardName = await post(actor(), { boardName: '펌프', content: '일반 내용' });
+  const body = await post(actor(), { boardName: '일반 제목', content: '펌프 점검' });
+  const author = await post(actor('reader'), { boardName: '다른 제목', content: '다른 내용' });
+  expect((await service.list(actor(), { searchVal: '펌프', searchType: 'boardName' })).items.map((row) => row.boardId)).toEqual([boardName.boardId]);
+  expect((await service.list(actor(), { searchVal: '펌프', searchType: 'content' })).items.map((row) => row.boardId)).toEqual([body.boardId]);
+  expect((await service.list(actor(), { searchVal: 'reader', searchType: 'createdBy' })).items.map((row) => row.boardId)).toEqual([author.boardId]);
+  expect((await service.list(actor(), { searchType: 'boardName', searchVal: boardName.boardId })).total).toBe(0);
 });
 it('binds a pre-save UUID attachment group to the BORD document ID', async () => {
   const attachment = await db.getRepository(Attachment).save({
@@ -324,7 +324,7 @@ it('binds a pre-save UUID attachment group to the BORD document ID', async () =>
     .post('/boards')
     .set('x-test-user', 'owner')
     .send({
-      title: '첨부 글',
+      boardName: '첨부 글',
       content: '본문',
       attachmentId: attachment.attachmentId,
     })
@@ -342,13 +342,13 @@ it('binds a pre-save UUID attachment group to the BORD document ID', async () =>
 
 it('returns lightweight list rows while searching literal special characters in the full body', async () => {
   const row = await post(actor(), { content: String.raw`본문 100%_값 \경로` });
-  await post(actor(), { title: '100xx값', content: '일반 본문' });
+  await post(actor(), { boardName: '100xx값', content: '일반 본문' });
   for (const search of ['%', '_', '\\', '본문 100%_값']) {
     const result = await service.list(actor(), { search });
     expect(result.total).toBe(1);
     expect(result.items[0].boardId).toBe(row.boardId);
     expect(Object.keys(result.items[0]).sort()).toEqual(
-      ['boardId', 'title', 'createdBy', 'createdAt'].sort(),
+      ['boardId', 'boardName', 'createdBy', 'createdAt'].sort(),
     );
   }
   expect((await service.get(actor(), row.boardId)).content).toBe(

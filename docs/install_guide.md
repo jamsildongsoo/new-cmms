@@ -59,9 +59,10 @@ docker load -i images.tar
 # 2. 고객 서버의 설정을 작성한다. .env는 Git·이미지·배포 묶음에 넣지 않는다.
 cp -n .env.example .env
 chmod 600 .env
-# .env에서 DB_PASSWORD(cmms), POSTGRES_PASSWORD(postgres), JWT_ACCESS_SECRET, CORS_ORIGINS,
+# .env에서 DB_PASSWORD(cmms), POSTGRES_PASSWORD(postgres), CORS_ORIGINS,
 # CMMS_BIND_ADDRESS, 앱 이미지 버전, CMMS_POSTGRES_IMAGE=postgres:18.7, NODE_ENV=production,
 # DB_SYNCHRONIZE=false를 확인한다.
+# JWT_ACCESS_SECRET이 비어 있으면 ./scripts/setup-company.sh가 안전한 값을 생성해 .env에 기록한다.
 
 # 3. 고객 데이터 디렉터리 준비
 mkdir -p data/postgres data/uploads
@@ -77,8 +78,8 @@ docker compose up -d --wait postgres
 # 6. 검토·배포된 migration으로 업무 테이블 생성
 docker compose run --rm --no-deps backend npm run migration:run
 
-# 7. 회사와 첫 화면 관리자 생성. 대화형 터미널에서 입력
-docker compose run --rm --no-deps -e DB_SYNCHRONIZE=false backend npm run init:admin
+# 7. 회사·관리자·권한·샘플 기준정보 생성. 대화형 터미널에서 입력
+./scripts/setup-company.sh
 
 # 8. 전체 서비스 시작 및 확인
 docker compose up -d --wait
@@ -90,7 +91,9 @@ curl --fail http://127.0.0.1/api/health
 
 첫 PostgreSQL 기동은 `postgres` 슈퍼유저와 DB를 만들고 `postgres/init/01-create-app-user.sh`가 비슈퍼유저 `cmms`를 만든다. 루트 `.env`의 `POSTGRES_PASSWORD`는 `postgres`, `DB_PASSWORD`는 `cmms`에 사용하며 두 항목 모두 필수다. 같은 값을 쓰려면 각각 같은 값을 입력한다. 기존 `data/postgres`가 있으면 초기화 스크립트는 다시 실행되지 않는다. `.env` 변경만으로 기존 DB 계정의 비밀번호가 바뀌지도 않는다.
 
-`init:admin`은 **회사 코드, 관리자 사용자 ID, 비밀번호**만 입력받는다. 회사가 새로 만들어질 때 임시 회사명은 회사 코드이고, 사용자 이름은 ID이다. 로그인 후 회사 관리 화면에서 회사명을 수정한다. 같은 호스트에서 다른 회사 코드를 입력해 다시 실행하면 그 `companyId`에 별도 관리자를 만들 수 있다. 이미 존재하는 회사명은 덮어쓰지 않으며, 같은 회사에 동일한 사용자 ID가 있으면 명령이 실패한다. 비밀번호는 `.env`나 명령 인자에 저장하지 않는다. 로그인에는 회사 코드·사용자 ID·비밀번호를 사용한다.
+`./scripts/setup-company.sh`는 회사 코드를 한 번 입력받은 뒤 `init:admin`과 `init:sample-data`를 순서대로 실행한다. `init:admin`은 관리자 사용자 ID와 비밀번호를 추가로 입력받는다. 회사가 새로 만들어질 때 임시 회사명은 회사 코드이고, 사용자 이름은 ID이다. 로그인 후 회사 관리 화면에서 회사명을 수정한다. 같은 호스트에서 다른 회사 코드를 입력해 다시 실행하면 그 `companyId`에 별도 관리자를 만들 수 있다. 이미 존재하는 회사명은 덮어쓰지 않으며, 같은 회사에 동일한 사용자 ID가 있으면 명령이 실패한다. 비밀번호는 `.env`나 명령 인자에 저장하지 않는다. 로그인에는 회사 코드·사용자 ID·비밀번호를 사용한다.
+
+초기화는 회사·`ADMIN` 역할·모듈별 전체 CRUD 권한·관리자 계정을 생성한다. 이어 `SITE001`(샘플 사업장), `DEPT001`(샘플 부서), `WH001`(샘플 창고)을 생성한다. 공통코드 샘플은 발전소 기준의 설비유형(발전설비·전기설비·건축물·소방설비·기타), 자재유형(설비품·소모품·공구·안전용품·기타), 예방점검유형(정기·법정·상태·일반점검), 작업오더유형(고장·예방·개선·점검·조정), 구매발주유형(설비품·용역·소모품·기타)이다. 단위(`UNIT`), 구매요청 유형, 작업요청 유형, 허가요청 유형은 생성하지 않는다. 샘플 생성은 고정 ID 기준으로 재실행해도 기존 데이터를 덮어쓰지 않는다.
 
 초기 관리자는 회사 전체 조회 범위로 생성하며 사업장·부서는 지정하지 않는다. 일반 사용자는 사용자 관리 화면에서 사업장·부서를 모두 선택해야 한다. 기존 DB에 migration을 적용하면 초기 관리자의 `ADMIN` 소속을 비우고, 다른 데이터가 참조하지 않는 `Administration` 임시 사업장·부서만 목록에서 숨긴다.
 

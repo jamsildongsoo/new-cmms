@@ -128,7 +128,7 @@ export function CodeItemListPage() {
             label: '항목 ID',
             render: (row) => row.codeItemId,
           },
-          { key: 'name', label: '명칭', render: (row) => row.name },
+          { key: 'codeItemName', label: '명칭', render: (row) => row.codeItemName },
           {
             key: 'sortOrder',
             label: '정렬 순서',

@@ -12,7 +12,7 @@ export interface WorkOrderItem {
 export interface WorkOrderPayload {
   attachmentId: string | null;
   documentNo: string;
-  title: string;
+  workOrderName: string;
   plannerId: string | null;
   refModule: string | null;
   refId: string | null;
@@ -44,20 +44,20 @@ export interface WorkOrderOptions {
   requests: {
     workRequestId: string;
     documentNo: string;
-    title: string;
+    workRequestName: string;
     status: DocumentStatus;
   }[];
 }
 export interface WorkOrderSearch {
   page?: number;
-  search?: string;
-  searchType?: "id" | "documentNo" | "title" | "equipmentId" | "createdBy";
+  searchVal?: string;
+  searchType?: "id" | "documentNo" | "workOrderName" | "equipmentId" | "createdBy";
 }
 export type WorkOrderListItem = Pick<
   WorkOrder,
   | "workOrderId"
   | "documentNo"
-  | "title"
+  | "workOrderName"
   | "equipmentId"
   | "typeCode"
   | "deptId"

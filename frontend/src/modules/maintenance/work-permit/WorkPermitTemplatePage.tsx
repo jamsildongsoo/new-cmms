@@ -94,7 +94,7 @@ export function WorkPermitTemplatePage() {
     <div className="rounded border border-slate-200 bg-white p-4">
       <Field label="허가서 종류">
         <Select value={selected} onChange={(e) => setSelected(e.target.value)}>
-          {templates.map((item) => <option key={item.permitType} value={item.permitType}>{item.name}</option>)}
+          {templates.map((item) => <option key={item.permitType} value={item.permitType}>{item.permitTypeName}</option>)}
         </Select>
       </Field>
     </div>

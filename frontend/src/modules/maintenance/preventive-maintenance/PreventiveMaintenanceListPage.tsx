@@ -21,9 +21,9 @@ export function PreventiveMaintenanceListPage() {
   const [rows, setRows] = useState<PMListItem[]>([])
   const [search, setSearch] = useState('')
   const [searchType, setSearchType] = useState<
-    'pmId' | 'documentNo' | 'title' | 'equipmentId' | 'createdBy'
-  >('title')
-  const [query, setQuery] = useState({ page: 1, search: '', searchType: 'title' as typeof searchType })
+    'pmId' | 'documentNo' | 'pmName' | 'equipmentId' | 'createdBy'
+  >('pmName')
+  const [query, setQuery] = useState({ page: 1, search: '', searchType: 'pmName' as typeof searchType })
   const [total, setTotal] = useState(0)
   const [limit, setLimit] = useState(20)
   const [isLoading, setIsLoading] = useState(true)
@@ -35,7 +35,7 @@ export function PreventiveMaintenanceListPage() {
     let active = true
     getPreventiveMaintenanceList({
       page: query.page,
-      search: query.search || undefined,
+      searchVal: query.search || undefined,
       searchType: query.search ? query.searchType : undefined,
     })
       .then((data) => {
@@ -81,7 +81,7 @@ export function PreventiveMaintenanceListPage() {
                 ],
                 rows: rows.map((row) => [
                   row.pmId,
-                  row.title,
+                  row.pmName,
                   row.equipmentId,
                   row.typeCode ?? '',
                   row.siteId ?? '',
@@ -107,7 +107,7 @@ export function PreventiveMaintenanceListPage() {
       <TypedSearchForm
         typeAriaLabel="예방점검 검색 기준" searchAriaLabel="예방점검 검색"
         options={[{ value: 'pmId', label: '문서번호' }, { value: 'documentNo', label: '관리번호' },
-          { value: 'title', label: '제목' }, { value: 'equipmentId', label: '설비번호' },
+          { value: 'pmName', label: '점검명' }, { value: 'equipmentId', label: '설비번호' },
           { value: 'createdBy', label: '작성자' }]}
         searchType={searchType} onSearchTypeChange={(value) => setSearchType(value as typeof searchType)}
         search={search} onSearchChange={setSearch} loading={isLoading}
@@ -115,8 +115,8 @@ export function PreventiveMaintenanceListPage() {
           event.preventDefault(); setIsLoading(true); setQuery({ page: 1, search: search.trim(), searchType })
         }}
         onReset={() => {
-          setSearch(''); setSearchType('title'); setIsLoading(true);
-          setQuery({ page: 1, search: '', searchType: 'title' })
+          setSearch(''); setSearchType('pmName'); setIsLoading(true);
+          setQuery({ page: 1, search: '', searchType: 'pmName' })
         }}
       />
       {error && (
@@ -144,14 +144,14 @@ export function PreventiveMaintenanceListPage() {
                 render: (r) => r.pmId,
               },
               {
-                key: 'title',
+                key: 'pmName',
                 label: '점검명',
                 render: (r) => (
                   <Link
                     className="text-blue-700 underline"
                     to={`/preventive-maintenance/${r.pmId}`}
                   >
-                    {r.title}
+                    {r.pmName}
                   </Link>
                 ),
               },

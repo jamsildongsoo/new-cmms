@@ -22,7 +22,7 @@ export interface PMOptions {
   users: { value: string; label: string }[]
   equipment: {
     equipmentId: string
-    name: string
+    equipmentName: string
     inspectionPeriod: number | null
     inspectionUnit: string | null
   }[]
@@ -39,7 +39,7 @@ export interface PreventiveMaintenance extends AuditFields {
   siteId: string | null
   pmId: string
   documentNo: string
-  title: string
+  pmName: string
   equipmentId: string
   result: 'OK' | 'NOK' | null
   deptId: string | null
@@ -60,7 +60,7 @@ export interface PreventiveMaintenance extends AuditFields {
 
 export interface PreventiveMaintenancePayload {
   documentNo: string
-  title: string
+  pmName: string
   equipmentId: string
   result?: 'OK' | 'NOK' | null
   deptId?: string | null
@@ -79,7 +79,7 @@ export type PMListItem = Pick<
   PreventiveMaintenance,
   | 'pmId'
   | 'documentNo'
-  | 'title'
+  | 'pmName'
   | 'equipmentId'
   | 'siteId'
   | 'typeCode'
@@ -100,8 +100,8 @@ export interface PMPage {
 }
 export async function getPreventiveMaintenanceList(params: {
   page: number
-  search?: string
-  searchType?: 'pmId' | 'documentNo' | 'title' | 'equipmentId' | 'createdBy'
+  searchVal?: string
+  searchType?: 'pmId' | 'documentNo' | 'pmName' | 'equipmentId' | 'createdBy'
 }) {
   return (await http.get<PMPage>('/preventive-maintenance', { params })).data
 }

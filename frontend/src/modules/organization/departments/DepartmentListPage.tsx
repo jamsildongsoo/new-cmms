@@ -44,7 +44,7 @@ export function DepartmentListPage() {
                 columns: ['코드', '명칭', '상위부서'],
                 rows: rows.map((row) => [
                   row.deptId,
-                  row.name,
+                  row.deptName,
                   row.parentDeptId,
                 ]),
               })
@@ -82,7 +82,7 @@ export function DepartmentListPage() {
               </Link>
             ),
           },
-          { key: 'name', label: '명칭', render: (row) => row.name },
+          { key: 'deptName', label: '명칭', render: (row) => row.deptName },
           {
             key: 'parentDeptId',
             label: '상위 항목',

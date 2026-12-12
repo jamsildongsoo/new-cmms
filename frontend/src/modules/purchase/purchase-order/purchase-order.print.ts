@@ -21,7 +21,7 @@ export function printPurchaseOrder({
   record: PurchaseOrderRecord | null
   form: Record<
     | 'documentNo'
-    | 'title'
+    | 'purchaseOrderName'
     | 'date'
     | 'dueDate'
     | 'requesterId'
@@ -41,7 +41,7 @@ export function printPurchaseOrder({
     fields: [
       ['문서번호', record?.orderId],
       ['관리번호', form.documentNo],
-      ['제목', form.title],
+      ['발주명', form.purchaseOrderName],
       ['참조 구매요청', refId],
       ['입고 예정 사업장', form.toSiteId],
       ['일자', form.date],

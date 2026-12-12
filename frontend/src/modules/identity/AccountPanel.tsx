@@ -109,12 +109,12 @@ export function AccountPanel({
     }
   }
   const information = [
-    ['이름', profile.name],
+    ['이름', profile.userName],
     ['사용자 ID', profile.userId],
     ['회사', profile.companyName || profile.companyId],
     ['사업장', profile.siteName || profile.siteId || '-'],
     ['부서', profile.deptName || profile.deptId || '-'],
-    ['직책', profile.title || '-'],
+    ['직책', profile.userTitle || '-'],
     ['직위', profile.position || '-'],
     ['역할', profile.roleName || profile.roleId],
     ['조회 범위', scopeLabels[profile.accessScope] || profile.accessScope],

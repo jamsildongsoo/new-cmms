@@ -16,7 +16,7 @@ export function PermitTemplateFields({
 }) {
   if (!template) return null
   return <section className="space-y-3 rounded border border-slate-200 p-3">
-    <h3 className="font-semibold">{template.name} 입력항목</h3>
+    <h3 className="font-semibold">{template.permitTypeName} 입력항목</h3>
     {template.templateJson.sections.map((section) => <div key={section.title} className="space-y-3">
       {section.title && <h4 className="text-sm font-medium">{section.title}</h4>}
       {section.rows.map((row, rowIndex) => <div key={rowIndex} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${row.columns}, minmax(0, 1fr))` }}>

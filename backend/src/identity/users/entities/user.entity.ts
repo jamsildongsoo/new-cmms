@@ -19,7 +19,7 @@ export class User extends AuditEntity {
   tokenVersion: number;
 
   @Column({ type: 'varchar', length: 100 })
-  name: string;
+  userName: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   email: string | null;
@@ -28,7 +28,7 @@ export class User extends AuditEntity {
   phoneNumber: string | null;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
-  title: string | null;
+  userTitle: string | null;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   position: string | null;

@@ -24,7 +24,7 @@ export function toPreventiveMaintenanceDraft(
     buildFieldTable([
       ['문서번호', document.pmId],
       ['관리번호', document.documentNo],
-      ['점검명', document.title],
+      ['점검명', document.pmName],
       ['설비', document.equipmentId],
       ['점검일', dateInput(document.inspectionDate)],
       ['다음 점검일', dateInput(document.nextInspectionDate)],
@@ -68,7 +68,7 @@ export function toPreventiveMaintenanceDraft(
     attachmentId: document.attachmentId,
     refModule: PM_MODULE,
     refId: document.pmId,
-    title: `[예방점검] ${document.title}`,
+    approvalName: `[예방점검] ${document.pmName}`,
     contentJson: { type: 'doc', content },
   }
 }

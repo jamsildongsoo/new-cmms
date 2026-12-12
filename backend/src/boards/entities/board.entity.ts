@@ -6,7 +6,7 @@ import { AuditEntity } from '../../common/entities/audit.entity';
 export class Board extends AuditEntity {
   @PrimaryColumn({ type: 'varchar', length: 30 }) companyId: string;
   @PrimaryColumn({ type: 'varchar', length: 50 }) boardId: string;
-  @Column({ type: 'varchar', length: 200 }) title: string;
+  @Column({ type: 'varchar', length: 200 }) boardName: string;
   @Column({ type: 'text' }) content: string;
   @Column({ type: 'varchar', length: 50, nullable: true }) attachmentId:
     string | null;

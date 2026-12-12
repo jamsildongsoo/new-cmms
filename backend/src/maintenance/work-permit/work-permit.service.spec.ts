@@ -16,7 +16,7 @@ const user = {
   accessScope: 'COMPANY_ALL',
 } as UserContext;
 const data = {
-  title: '밸브 정비',
+  workPermitName: '밸브 정비',
   applicationDate: '20261106',
   applicantType: 'EXTERNAL',
   applicantName: '작업자',

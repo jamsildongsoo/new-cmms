@@ -7,5 +7,5 @@ export class CreateSiteDto {
 
   @IsString()
   @MaxLength(100)
-  name: string;
+  siteName: string;
 }

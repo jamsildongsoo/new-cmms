@@ -5,7 +5,7 @@ export interface DirectoryUser {
   userName: string
   deptId: string | null
   deptName: string | null
-  title: string | null
+  userTitle: string | null
   position: string | null
 }
 
@@ -16,13 +16,13 @@ export interface DirectoryDepartment {
 
 export interface DirectoryEquipment {
   equipmentId: string
-  name: string
+  equipmentName: string
   siteId: string
 }
 
 export interface DirectoryMaterial {
   materialId: string
-  name: string
+  materialName: string
 }
 
 export async function searchDirectoryUsers(query: string) {

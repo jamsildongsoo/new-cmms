@@ -50,7 +50,7 @@ function PurchaseRequestEditor({ id, mode }: { id?: string; mode: PurchaseFormMo
     [options, setOptions] = useState(emptyOptions)
   const [form, setForm] = useState({
     documentNo: '',
-    title: '',
+    purchaseRequestName: '',
     date: todayDateInput(),
     dueDate: '',
     siteId: user?.siteId ?? '',
@@ -83,7 +83,7 @@ function PurchaseRequestEditor({ id, mode }: { id?: string; mode: PurchaseFormMo
         if (row) {
           const loaded = {
             documentNo: row.documentNo,
-            title: row.title,
+            purchaseRequestName: row.purchaseRequestName,
             date: dateInput(row.requestDate),
             dueDate: dateInput(row.requiredDate),
             siteId: row.siteId ?? '',
@@ -138,7 +138,6 @@ function PurchaseRequestEditor({ id, mode }: { id?: string; mode: PurchaseFormMo
           itemId: i.itemId,
           materialId: i.materialId,
           quantity: i.quantity,
-          note: i.note,
         })),
       }
       const row = await purchaseRequestApi.save(id ?? '', payload, !id)
@@ -257,8 +256,8 @@ function PurchaseRequestEditor({ id, mode }: { id?: string; mode: PurchaseFormMo
           documentNo={form.documentNo} onDocumentNoChange={(value) => change('documentNo', value)}
           disabled={disabled} readOnly={readOnly} /></div>
         <Field label="요청명" required className="col-span-6 min-w-0">
-          <Input maxLength={200} required value={form.title} disabled={disabled}
-            onChange={(e) => change('title', e.target.value)} />
+          <Input maxLength={200} required value={form.purchaseRequestName} disabled={disabled}
+            onChange={(e) => change('purchaseRequestName', e.target.value)} />
         </Field>
       </div>
       {error && (

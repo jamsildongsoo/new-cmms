@@ -23,7 +23,7 @@ function fixture() {
       items: [],
       createdBy: 'owner',
       status: 'D',
-      title: '점검',
+      pmName: '점검',
       documentNo: '',
       deleteYn: 'N',
     },
@@ -120,9 +120,9 @@ describe('PM detail actions', () => {
     await service.findAll(actor('owner'), {
       page: 1,
       searchType: 'equipmentId',
-      search: 'EQ1',
+      searchVal: 'EQ1',
     });
-    expect(whereClauses).toContain('pm.equipmentId ILIKE :search');
+    expect(whereClauses).toContain('pm.equipmentId ILIKE :searchVal');
   });
   it('persists the source attachment group and preserves it on unrelated saves', async () => {
     const { service } = fixture();
@@ -142,17 +142,17 @@ describe('PM detail actions', () => {
   it('allows the owner to save a draft and clear its optional management number', async () => {
     const { service } = fixture();
     const saved = await service.update(actor('owner'), 'test-pm', {
-      title: '수정',
+      pmName: '수정',
       documentNo: '',
     });
-    expect(saved.title).toBe('수정');
+    expect(saved.pmName).toBe('수정');
     expect(saved.documentNo).toBe('');
   });
 
   it('rejects saving or deleting another user’s draft', async () => {
     const { service, repository } = fixture();
     await expect(
-      service.update(actor('other'), 'test-pm', { title: '수정' }),
+      service.update(actor('other'), 'test-pm', { pmName: '수정' }),
     ).rejects.toThrow('Only the owner');
     await expect(service.remove(actor('other'), 'test-pm')).rejects.toThrow(
       'Only the owner',
@@ -164,7 +164,7 @@ describe('PM detail actions', () => {
     const { service, document } = fixture();
     document.status = 'P';
     await expect(
-      service.update(actor('owner'), 'test-pm', { title: '수정' }),
+      service.update(actor('owner'), 'test-pm', { pmName: '수정' }),
     ).rejects.toThrow('Only draft');
     await expect(service.remove(actor('owner'), 'test-pm')).rejects.toThrow(
       'Only draft',
@@ -177,7 +177,7 @@ describe('PM detail actions', () => {
     const saved = await service.create(actor('owner'), {
       pmId: 'new-pm',
       inspectionDate: '20261115',
-      title: '새 점검',
+      pmName: '새 점검',
       equipmentId: 'EQ1',
     });
     expect(saved.documentNo).toBe('');
@@ -208,7 +208,7 @@ describe('PM inspection dates and completion', () => {
     const { service, repository } = fixture();
     const payload = {
       pmId: 'new-pm',
-      title: '점검',
+      pmName: '점검',
       equipmentId: 'EQ1',
       inspectionDate: '20260131',
     };
@@ -429,7 +429,7 @@ describe('PM required inspection date', () => {
       await expect(
         service.create(actor('owner'), {
           pmId: 'new',
-          title: '점검',
+          pmName: '점검',
           equipmentId: 'EQ1',
           inspectionDate: value as never,
         }),

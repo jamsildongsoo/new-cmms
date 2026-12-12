@@ -12,7 +12,7 @@ interface UserSearchBoxProps {
 }
 
 const describe = (user: ApprovalUserInfo) =>
-  [user.deptName, user.title, user.position].filter(Boolean).join(' / ')
+  [user.deptName, user.userTitle, user.position].filter(Boolean).join(' / ')
 
 export function UserSearchBox({
   placeholder,

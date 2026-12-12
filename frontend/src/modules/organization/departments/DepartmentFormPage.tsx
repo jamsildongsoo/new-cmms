@@ -22,13 +22,13 @@ import type { FormMode } from '@/shared/types/form'
 
 interface DepartmentFormState {
   deptId: string
-  name: string
+  deptName: string
   parentDeptId: string
 }
 
 const emptyForm: DepartmentFormState = {
   deptId: '',
-  name: '',
+  deptName: '',
   parentDeptId: '',
 }
 
@@ -69,7 +69,7 @@ export function DepartmentFormPage({ mode }: { mode: FormMode }) {
         if (active) {
           const loaded = {
             deptId: row.deptId,
-            name: row.name,
+            deptName: row.deptName,
             parentDeptId: row.parentDeptId ?? '',
           }
           setForm(loaded)
@@ -113,13 +113,13 @@ export function DepartmentFormPage({ mode }: { mode: FormMode }) {
       const saved =
         mode !== 'create' && id
           ? await updateDepartment(id, {
-              name: form.name,
+              deptName: form.deptName,
               parentDeptId: form.parentDeptId,
             })
           : await createDepartment({ ...form })
       const loaded = {
         deptId: saved.deptId,
-        name: saved.name,
+        deptName: saved.deptName,
         parentDeptId: saved.parentDeptId ?? '',
       }
       setForm(loaded)
@@ -176,7 +176,7 @@ export function DepartmentFormPage({ mode }: { mode: FormMode }) {
                 title: '부서',
                 fields: [
                   ['부서코드', form.deptId],
-                  ['부서명', form.name],
+                  ['부서명', form.deptName],
                   ['상위 부서', form.parentDeptId],
                 ],
               })
@@ -230,11 +230,11 @@ export function DepartmentFormPage({ mode }: { mode: FormMode }) {
           </Field>
           <Field label="부서명" required>
             <Input
-              value={form.name}
+              value={form.deptName}
               required
               maxLength={100}
               disabled={readOnly || isLoading}
-              onChange={(event) => update('name', event.target.value)}
+              onChange={(event) => update('deptName', event.target.value)}
             />
           </Field>
           <Field label="상위 부서">
@@ -249,7 +249,7 @@ export function DepartmentFormPage({ mode }: { mode: FormMode }) {
                 .filter((row) => row.deptId !== form.deptId)
                 .map((row) => (
                   <option key={row.deptId} value={row.deptId}>
-                    {row.deptId} · {row.name}
+                    {row.deptId} · {row.deptName}
                   </option>
                 ))}
             </Select>

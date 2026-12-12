@@ -6,9 +6,7 @@ export function previewAmount(
   try {
     if (unitPrice == null || unitPrice === '') return ''
     return (
-      (scaledDecimal(quantity, 6) * scaledDecimal(unitPrice, 8) +
-        50000000000000n) /
-      100000000000000n
+      (scaledDecimal(quantity, 2) * scaledDecimal(unitPrice, 0) + 50n) / 100n
     ).toString()
   } catch {
     return ''

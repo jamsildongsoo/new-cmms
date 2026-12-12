@@ -5,13 +5,13 @@ export interface Department extends AuditFields {
   companyId: string
   deleteYn: string
   deptId: string
-  name: string
+  deptName: string
   parentDeptId: string | null
 }
 
 export interface DepartmentPayload {
   deptId?: string
-  name: string
+  deptName: string
   parentDeptId?: string | null
 }
 

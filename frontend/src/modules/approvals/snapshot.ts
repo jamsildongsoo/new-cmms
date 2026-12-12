@@ -8,7 +8,7 @@ export interface ApprovalDraft {
   attachmentId?: string | null
   refModule: string
   refId: string
-  title: string
+  approvalName: string
   contentJson: unknown
 }
 

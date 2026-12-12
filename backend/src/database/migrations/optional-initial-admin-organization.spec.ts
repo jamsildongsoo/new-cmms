@@ -16,17 +16,17 @@ it('clears bootstrap admin organization and hides only unused placeholder rows',
     );
     for (const companyId of ['A', 'B']) {
       await dataSource.query(
-        `INSERT INTO "site" ("companyId", "siteId", "name", "createdBy")
+        `INSERT INTO "site" ("companyId", "siteId", "siteName", "createdBy")
          VALUES ($1, 'ADMIN', 'Administration', 'admin')`,
         [companyId],
       );
       await dataSource.query(
-        `INSERT INTO "department" ("companyId", "deptId", "name", "createdBy")
+        `INSERT INTO "department" ("companyId", "deptId", "deptName", "createdBy")
          VALUES ($1, 'ADMIN', 'Administration', 'admin')`,
         [companyId],
       );
       await dataSource.query(
-        `INSERT INTO "user" ("companyId", "userId", "passwordHash", "name",
+        `INSERT INTO "user" ("companyId", "userId", "passwordHash", "userName",
                             "roleId", "siteId", "deptId", "accessScope", "createdBy")
          VALUES ($1, 'admin', 'hash', 'admin', 'ADMIN', 'ADMIN', 'ADMIN',
                  'COMPANY_ALL', 'admin')`,
@@ -34,7 +34,7 @@ it('clears bootstrap admin organization and hides only unused placeholder rows',
       );
     }
     await dataSource.query(
-      `INSERT INTO "user" ("companyId", "userId", "passwordHash", "name",
+      `INSERT INTO "user" ("companyId", "userId", "passwordHash", "userName",
                           "roleId", "siteId", "deptId", "accessScope", "createdBy")
        VALUES ('B', 'worker', 'hash', 'worker', 'WORKER', 'ADMIN', 'ADMIN',
                'OWN_DEPARTMENT', 'admin')`,

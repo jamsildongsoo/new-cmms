@@ -11,6 +11,7 @@ export interface PurchaseOrderItem extends PurchaseItemFields {
   amount: string | null
 }
 export interface PurchaseOrderRecord extends PurchaseDocumentFields {
+  purchaseOrderName: string
   orderId: string
   toSiteId: string
   orderDate: string | null
@@ -26,18 +27,18 @@ export interface PurchaseOrderRecord extends PurchaseDocumentFields {
 export interface PurchaseOrderOptions extends PurchaseOptionsFields {
   vendors: {
     vendorId: string
-    name: string
+    vendorName: string
     registrationNumber: string | null
     contactName: string | null
     phoneNumber: string | null
     email: string | null
   }[]
-  requests: { requestId: string; documentNo: string; title: string }[]
+  requests: { requestId: string; documentNo: string; purchaseRequestName: string }[]
 }
 export interface PurchaseOrderSave {
   toSiteId: string
   documentNo?: string
-  title: string
+  purchaseOrderName: string
   siteId?: string | null
   deptId?: string | null
   requesterId?: string
@@ -55,26 +56,25 @@ export interface PurchaseOrderSave {
     materialId: string
     quantity: string
     spec?: string | null
-    note?: string | null
     unitPrice?: string | null
   }[]
 }
 export type PurchaseOrderListItem = Pick<
   PurchaseOrderRecord,
-  'orderId' | 'documentNo' | 'title' | 'orderDate' | 'totalAmount' | 'status'
+  'orderId' | 'documentNo' | 'purchaseOrderName' | 'orderDate' | 'totalAmount' | 'status'
 >
 export type LinkedPurchaseOrder = Pick<
   PurchaseOrderRecord,
-  'orderId' | 'documentNo' | 'title' | 'status' | 'createdAt'
+  'orderId' | 'documentNo' | 'purchaseOrderName' | 'status' | 'createdAt'
 >
-import type { PurchaseListQuery, PurchasePage } from '../common/purchase.types'
+import type { PurchaseListQuery, PurchasePage, PurchaseOrderSearchType } from '../common/purchase.types'
 export const purchaseOrderBase = '/purchase-order'
 export const purchaseOrderLabel = '구매발주서'
 export const purchaseOrderApi = {
-  list: async (params: PurchaseListQuery) =>
+  list: async (params: PurchaseListQuery<PurchaseOrderSearchType>) =>
     (
       await http.get<PurchasePage<PurchaseOrderListItem>>(purchaseOrderBase, {
-        params,
+        params: { ...params, searchType: params.searchVal?.trim() ? params.searchType : undefined, searchVal: params.searchVal?.trim() || undefined },
       })
     ).data,
   get: async (id: string) =>
@@ -108,7 +108,7 @@ export const purchaseOrderApi = {
   preview: async (requestId: string) =>
     (
       await http.post<{
-        title: string
+        purchaseOrderName: string
         content: string | null
         note: string | null
         expectedDeliveryDate: string | null

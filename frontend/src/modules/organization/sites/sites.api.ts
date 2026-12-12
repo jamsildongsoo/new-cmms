@@ -5,12 +5,12 @@ export interface Site extends AuditFields {
   companyId: string
   deleteYn: string
   siteId: string
-  name: string
+  siteName: string
 }
 
 export interface SitePayload {
   siteId?: string
-  name: string
+  siteName: string
 }
 
 export async function getSites() {

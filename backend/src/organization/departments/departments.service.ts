@@ -53,7 +53,7 @@ export class DepartmentsService {
     const department = this.departmentRepository.create({
       companyId: userContext.companyId,
       deptId,
-      name: this.requireTrimmedString(dto.name, 'name'),
+      deptName: this.requireTrimmedString(dto.deptName, 'deptName'),
       parentDeptId: this.normalizeParentDeptId(dto.parentDeptId, deptId),
       deleteYn: 'N',
       createdBy: userContext.userId,
@@ -78,8 +78,8 @@ export class DepartmentsService {
       deptId,
     );
 
-    if (dto.name !== undefined) {
-      department.name = this.requireTrimmedString(dto.name, 'name');
+    if (dto.deptName !== undefined) {
+      department.deptName = this.requireTrimmedString(dto.deptName, 'deptName');
     }
     if (dto.parentDeptId !== undefined) {
       department.parentDeptId = this.normalizeParentDeptId(
@@ -199,7 +199,7 @@ export class DepartmentsService {
     return {
       companyId: department.companyId,
       deptId: department.deptId,
-      name: department.name,
+      deptName: department.deptName,
       parentDeptId: department.parentDeptId,
       deleteYn: department.deleteYn,
       createdBy: department.createdBy,
